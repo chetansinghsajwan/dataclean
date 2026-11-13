@@ -99,6 +99,13 @@ def clean(
     original_suffix: Annotated[
         str, typer.Option(help="Suffix of the retained original columns.")
     ] = "_uncleaned",
+    clean_original_cols: Annotated[
+        bool,
+        typer.Option(
+            help="Name the retained originals after the cleaned column names, "
+            "instead of the uncleaned ones."
+        ),
+    ] = False,
     scd_key: Annotated[
         list[str] | None,
         typer.Option(
@@ -155,6 +162,7 @@ def clean(
         original_suffix=original_suffix,
         column_cleaners=parsed_col_map,
         scd=scd,
+        clean_original_cols=clean_original_cols,
     )
 
 

@@ -321,6 +321,19 @@ def test_keep_original_puts_each_copy_beside_its_cleaned_column() -> None:
     assert [name for name, _ in cleaned.cols()] == ["email", "email_uncleaned", "note"]
 
 
+def test_keep_original_can_base_the_copy_name_on_another_name() -> None:
+    """A renamed column can keep its raw copy under the name it had before, so the copy is named after the uncleaned column."""
+    df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"]}))
+
+    cleaned = Pipeline(
+        cleaners=(EmailCleaner(),),
+        keep_original=True,
+        original_names={"email": "E-Mail"},
+    ).fit_transform(df)
+
+    assert [name for name, _ in cleaned.cols()] == ["email", "E-Mail_uncleaned"]
+
+
 def test_keep_original_is_off_by_default() -> None:
     """Extra columns would surprise people who did not ask for them. Without the option, the output has just the columns that went in."""
     df = PandasDataFrame(df=pd.DataFrame({"email": ["A@B.COM"]}))

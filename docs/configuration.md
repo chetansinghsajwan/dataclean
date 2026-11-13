@@ -145,6 +145,11 @@ as the address parts, are not copied, since the original is still there. If a
 copy's name is already a column, a `PipelineConfigError` is raised. `clean()`
 and `Pipeline` take the same two options.
 
+In `clean_paths`, a renamed column's copy keeps its uncleaned name, so
+`Client Country` is kept as `Client Country_uncleaned`. Pass
+`clean_original_cols=True` (CLI: `--clean-original-cols`) to name it after the
+cleaned column instead (`client_country_uncleaned`).
+
 ```python
 import dataclean
 

@@ -259,6 +259,7 @@ def _clean_df(
     keep_original: bool = False,
     original_suffix: str = "_uncleaned",
     column_cleaners: Mapping[str, Cleaner] | None = None,
+    original_names: Mapping[str, str] | None = None,
 ) -> DataFrame:
     """Clean ``df``, with auto-detection enabled.
 
@@ -271,6 +272,8 @@ def _clean_df(
         keep_original: Whether to keep the raw values of cleaned columns.
         original_suffix: Suffix of the retained original columns.
         column_cleaners: Column name to resolved cleaner overrides.
+        original_names: Column name to the name its retained original is
+            based on (see :class:`Pipeline`).
     """
 
     pipeline = Pipeline(
@@ -280,6 +283,7 @@ def _clean_df(
         auto_detect=True,
         keep_original=keep_original,
         original_suffix=original_suffix,
+        original_names=original_names,
     )
     return pipeline.fit_transform(df)
 
@@ -302,6 +306,7 @@ def clean_paths(
     original_suffix: str = "_uncleaned",
     column_cleaners: Mapping[str, str | Cleaner] | None = None,
     scd: Scd2 | None = None,
+    clean_original_cols: bool = False,
 ) -> CleanPathResult:
     """Discover, clean, and write dataframes for a set of catalog paths.
 
@@ -352,6 +357,11 @@ def clean_paths(
             its raw values in a copy named ``<column><original_suffix>``,
             so cleaned and uncleaned data can be compared side by side.
         original_suffix: Suffix of the retained original columns.
+        clean_original_cols: Whether the retained original columns use the
+            cleaned column names. By default they keep the uncleaned names,
+            so a column renamed from ``Client Country`` to ``client_country``
+            is kept as ``Client Country_uncleaned``. Only matters with
+            ``keep_original``.
         column_cleaners: Column name to cleaner, overriding automatic
             detection for that column in every dataset. A cleaner is given by
             registered name (``"EmailCleaner"``) or as an instance. A column
@@ -394,6 +404,7 @@ def clean_paths(
         original_suffix=original_suffix,
         column_cleaners=column_cleaners,
         scd=scd,
+        clean_original_cols=clean_original_cols,
     )
 
     if config.auto_load_plugins and config.plugin_loader is not None:
@@ -461,6 +472,7 @@ def clean_paths(
     resolved_column_cleaners = _resolve_column_cleaners(column_cleaners)
 
     dfs: dict[str, DataFrame] = {}
+    raw_names: dict[str, dict[str, str]] = {}
     for count, (path, source) in enumerate(sources.items(), start=1):
         _logger.info(
             "[%0*d/%d] Reading path as dataframe: %s",
@@ -487,6 +499,7 @@ def clean_paths(
                     )
                 _logger.debug("Renaming columns for '%s': %s", path, rename_map)
                 df.rename_cols(rename_map)
+                raw_names[path] = {new: old for old, new in rename_map.items()}
 
             _logger.debug("Dataframe '%s': %s", path, df.cols())
             dfs[path] = df
@@ -526,6 +539,7 @@ def clean_paths(
                 keep_original=keep_original,
                 original_suffix=original_suffix,
                 column_cleaners=resolved_column_cleaners,
+                original_names=None if clean_original_cols else raw_names.get(path),
             )
             if earlier is not None and scd is not None:
                 cleaned = scd.merge(earlier, cleaned)

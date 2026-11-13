@@ -1,7 +1,7 @@
 """Main pipeline orchestrator for unified cleaners."""
 
 import logging
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -70,6 +70,8 @@ class Pipeline:
         _keep_original: Whether to keep a copy of each column that a cleaner
             overwrites in place, under its name plus ``_original_suffix``.
         _original_suffix: Suffix of the retained original columns.
+        _original_names: Column name to the name its retained copy is based
+            on, for columns whose copy should not use the current name.
         _resolver: Resolves dataframe columns to cleaner assignments.
         _dependency_resolver: Resolves context dependencies between
             assignments and orders them into execution waves.
@@ -81,6 +83,7 @@ class Pipeline:
     _auto_detect: bool
     _keep_original: bool
     _original_suffix: str
+    _original_names: dict[str, str]
     _ignore_cols: frozenset[str]
     _resolver: Resolver
     _dependency_resolver: DependencyResolver
@@ -94,6 +97,7 @@ class Pipeline:
         ignore_cols: Iterable[str] | None = None,
         keep_original: bool = False,
         original_suffix: str = "_uncleaned",
+        original_names: Mapping[str, str] | None = None,
     ) -> None:
         """Initialize the pipeline with its candidate cleaners and options.
 
@@ -121,6 +125,9 @@ class Pipeline:
                 add new columns for are not copied. Defaults to False.
             original_suffix: Suffix of the retained original columns.
                 Defaults to ``"_uncleaned"``.
+            original_names: Column name to the name its retained copy is
+                based on, such as the column's name before it was renamed.
+                A column not listed uses its current name. Defaults to None.
         """
         self._cleaners = tuple(cleaners)
         self._column_cleaners = column_cleaners or {}
@@ -128,6 +135,7 @@ class Pipeline:
         self._auto_detect = auto_detect
         self._keep_original = keep_original
         self._original_suffix = original_suffix
+        self._original_names = dict(original_names or {})
         self._ignore_cols = frozenset(ignore_cols) if ignore_cols else frozenset()
         self._words_fn = ColRenamer().words
         self._resolver = Resolver(cleaners=self._cleaners, words_fn=self._words_fn)
@@ -245,7 +253,7 @@ class Pipeline:
             for name, _ in w.write_cols
         }
         copies = {
-            name: f"{name}{self._original_suffix}"
+            name: f"{self._original_names.get(name, name)}{self._original_suffix}"
             for name in sorted(written & existing)
         }
         taken = (existing | written) & set(copies.values())

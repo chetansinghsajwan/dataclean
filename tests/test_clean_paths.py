@@ -573,3 +573,32 @@ def test_clean_paths_ignore_cols_win_over_column_cleaners(
     written = catalog.written["out.csv"]
     assert written.df is not None
     assert written.df["contact"].iloc[0] == "Bob@Example.COM"
+
+
+def _keep_original_columns(tmp_path, **options) -> list[str]:
+    src, out = tmp_path / "in.csv", tmp_path / "out.csv"
+    pd.DataFrame({"Client Country": ["IN"]}).to_csv(src, index=False)
+    clean_paths(
+        [str(src)],
+        write_path=str(out),
+        catalog="pandas",
+        keep_original=True,
+        **options,
+    )
+    return list(pd.read_csv(out).columns)
+
+
+def test_original_columns_keep_their_uncleaned_names_by_default(tmp_path) -> None:
+    """The point of keeping originals is to compare against the raw data, so the copy of a renamed column keeps the name it came in with."""
+    assert _keep_original_columns(tmp_path) == [
+        "client_country",
+        "Client Country_uncleaned",
+    ]
+
+
+def test_clean_original_cols_names_originals_after_cleaned_columns(tmp_path) -> None:
+    """With clean_original_cols the copy follows the cleaned name instead."""
+    assert _keep_original_columns(tmp_path, clean_original_cols=True) == [
+        "client_country",
+        "client_country_uncleaned",
+    ]
