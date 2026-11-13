@@ -312,6 +312,15 @@ def test_keep_original_copies_in_place_columns_before_cleaning() -> None:
     assert cleaned.df["email_uncleaned"].tolist() == [" A@B.COM ", "junk"]
 
 
+def test_keep_original_puts_each_copy_beside_its_cleaned_column() -> None:
+    """The raw copy sits right after the cleaned column, so the two can be compared side by side instead of the copies being piled up at the end."""
+    df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"], "note": ["x"]}))
+
+    cleaned = Pipeline(cleaners=(EmailCleaner(),), keep_original=True).fit_transform(df)
+
+    assert [name for name, _ in cleaned.cols()] == ["email", "email_uncleaned", "note"]
+
+
 def test_keep_original_is_off_by_default() -> None:
     """Extra columns would surprise people who did not ask for them. Without the option, the output has just the columns that went in."""
     df = PandasDataFrame(df=pd.DataFrame({"email": ["A@B.COM"]}))

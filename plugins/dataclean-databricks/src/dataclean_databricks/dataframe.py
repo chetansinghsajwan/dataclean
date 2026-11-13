@@ -20,6 +20,15 @@ from dataclean_databricks.types import SparkDataFrame
 READ_SAMPLE_ROWS = 1000
 
 
+def _with_copies_beside(names: list[str], cols: Mapping[str, str]) -> list[str]:
+    """Return ``names`` with each copy placed right after its source column."""
+    return [
+        out
+        for name in names
+        for out in (name, *(copy for source, copy in cols.items() if source == name))
+    ]
+
+
 def _as_spark(other: DataFrame) -> SparkDataFrame:
     """Return the Spark frame inside ``other``, or fail if it is another engine's."""
     if not isinstance(other, PysparkDataFrame):
@@ -206,9 +215,10 @@ class PysparkDataFrame(DataFrame):
 
     @override
     def copy_cols(self, cols: Mapping[str, str]):
+        before = list(self.df.columns)
         self.df = self.df.withColumns(
             {copy: spf.col(source) for source, copy in cols.items()}
-        )
+        ).select(*_with_copies_beside(before, cols))
         self._update_cols()
 
     @override

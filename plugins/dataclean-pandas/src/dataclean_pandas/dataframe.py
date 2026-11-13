@@ -139,7 +139,9 @@ class PandasDataFrame(DataFrame):
     @override
     def copy_cols(self, cols: Mapping[str, str]) -> None:
         for source, copy in cols.items():
-            self.df[copy] = self.df[source].copy()
+            self.df.insert(
+                self.df.columns.get_loc(source) + 1, copy, self.df[source].copy()
+            )
         self._update_cols()
 
     @override

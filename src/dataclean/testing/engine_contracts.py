@@ -164,6 +164,14 @@ class BaseDataFrameTests:
         assert _column(df, "ts_copy") == _column(df, "ts")
         assert {name: types[name] for name in before} == before
 
+    def test_copy_cols_places_each_copy_after_its_source(
+        self, make_frame: FrameFactory
+    ) -> None:
+        """Verify ``copy_cols()`` puts a copy right after its source, so the two sit side by side."""
+        df = make_frame({"a": [1], "b": [2], "c": [3]})
+        df.copy_cols({"a": "a_copy", "b": "b_copy"})
+        assert [name for name, _ in df.cols()] == ["a", "a_copy", "b", "b_copy", "c"]
+
     def test_cast_cols_updates_metadata_types(self, wrapper: DataFrame) -> None:
         """Verify ``cast_cols()`` updates the reported :class:`DataType` for a column."""
         wrapper.cast_cols({"first_name": DataType.STR})

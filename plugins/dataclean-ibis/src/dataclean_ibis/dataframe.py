@@ -194,8 +194,18 @@ class IbisDataFrame(DataFrame):
 
     @override
     def copy_cols(self, cols: Mapping[str, str]) -> None:
+        before = list(self.df.columns)
         self.df = self.df.mutate(
             **{copy: self.df[source] for source, copy in cols.items()}
+        ).select(
+            *(
+                out
+                for name in before
+                for out in (
+                    name,
+                    *(copy for source, copy in cols.items() if source == name),
+                )
+            )
         )
         self._update_cols()
 
