@@ -32,8 +32,9 @@ class DateTimeCleaner(Cleaner):
     Attributes:
         out_format: The output layout to render the parsed value as. With
             `AUTO` the pipeline reads the whole column first and picks one
-            layout for it: `ISO_DATE` if every value is a date, `ISO_TIME` if
-            every value is a time, otherwise `ISO_DATETIME`. Called directly
+            layout for it: `ISO_DATE` if every value is a date or the column name
+            says date (a `date` word without `time`), `ISO_TIME` if every value
+            is a time, otherwise `ISO_DATETIME`. Called directly
             on a row, `AUTO` writes that row as it was given.
         day_first: If True, `03/04/2026` is 3 April and `03/14/2026` is
             rejected. If False it is 4 March and `19/06/2026` is rejected.
@@ -306,7 +307,10 @@ class DateTimeCleaner(Cleaner):
         A datetime at exactly midnight counts as a date, since it carries no
         time of day. When the column mixes dates and times, its name decides
         which of the two it is: a name with the word ``time`` and without the
-        word ``date`` means time, anything else means date.
+        word ``date`` means time, anything else means date. A column named
+        ``date`` (without ``time``) that holds datetimes is written as dates
+        only, so ``date_of_death`` never gets ``T00:00:00``; the time of day on
+        its few timed values is dropped. Use ``ISO_DATETIME`` to keep it.
 
         Decision: a column gets one output layout, chosen here once from all
         its values, so a column never mixes ``2026-06-19`` with
@@ -338,16 +342,18 @@ class DateTimeCleaner(Cleaner):
             fixed = DateTimeCleaner.Format.ISO_DATE
         elif kinds == {"time"}:
             fixed = DateTimeCleaner.Format.ISO_TIME
-        elif "datetime" in kinds:
-            fixed = DateTimeCleaner.Format.ISO_DATETIME
         else:
             words = role_words.get(PRIMARY, ())
-            is_time = has_words(words, "time") and not has_words(words, "date")
-            fixed = (
-                DateTimeCleaner.Format.ISO_TIME
-                if is_time
-                else DateTimeCleaner.Format.ISO_DATE
-            )
+            named_date = has_words(words, "date") and not has_words(words, "time")
+            if "datetime" in kinds and not (named_date and "time" not in kinds):
+                fixed = DateTimeCleaner.Format.ISO_DATETIME
+            else:
+                is_time = has_words(words, "time") and not has_words(words, "date")
+                fixed = (
+                    DateTimeCleaner.Format.ISO_TIME
+                    if is_time
+                    else DateTimeCleaner.Format.ISO_DATE
+                )
         return replace(self, out_format=fixed)
 
     @override

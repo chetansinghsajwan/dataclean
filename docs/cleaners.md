@@ -146,19 +146,17 @@ CountryCleaner(in_format=CountryCleaner.Format.NAME_FUZZY).clean_row(
 
 ## DateTimeCleaner
 
-- **Params**: `out_format` (`Format.AUTO` (default), `ISO_DATETIME` (e.g.
-  `2026-06-19T22:45:00`), `ISO_DATE`, `ISO_TIME`, `INDIAN_DATE` (e.g.
-  `19-06-2026`)). With `AUTO` the pipeline reads the whole column and writes
-  one layout: `ISO_DATE` if every value is a date (a datetime at midnight
-  counts as a date), `ISO_TIME` if every value is a time, otherwise
-  `ISO_DATETIME`. When a column mixes only dates and times, its name decides:
-  a `time` name without `date` means time, anything else means date. A column
-  never mixes layouts.
-  `default_timezone` (default `UTC`) and `drop_timezone` (default `True`): a
-  value with an offset is converted to `default_timezone` and then written
-  without it, so a datetime column never mixes values with and without an
-  offset. A value with no offset is taken to be in `default_timezone`. Set
-  `drop_timezone=False` to write the offset on every datetime value.
+- **Params**: `out_format` (`Format.AUTO` (default), `ISO_DATETIME` (e.g. `2026-06-19T22:45:00`),
+  `ISO_DATE`, `ISO_TIME`, `INDIAN_DATE` (e.g. `19-06-2026`)). With `AUTO` the pipeline reads the
+  whole column and writes one layout: `ISO_DATE` if every value is a date (a datetime at midnight
+  counts as a date, and so does any column named with `date` but not `time`, such as
+  `date_of_death`, whose few timed values lose their time of day), `ISO_TIME` if every value is a
+  time, otherwise `ISO_DATETIME`. When a column mixes only dates and times, its name decides: a
+  `time` name without `date` means time, anything else means date. A column never mixes layouts.
+  `default_timezone` (default `UTC`) and `drop_timezone` (default `True`): a value with an offset is
+  converted to `default_timezone` and then written without it, so a datetime column never mixes
+  values with and without an offset. A value with no offset is taken to be in `default_timezone`.
+  Set `drop_timezone=False` to write the offset on every datetime value.
 - **Output**: single STR column.
 - **Auto-detection**: matches by column name, but never a column that already
   has a date, datetime or time type — there is nothing to parse, and cleaning

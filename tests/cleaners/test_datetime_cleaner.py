@@ -327,6 +327,17 @@ def test_pipeline_does_not_turn_temporal_columns_into_strings():
         # Dates mixed with bare times: the column name picks one.
         ("dob", ["1985-03-14", "10:00"], ["1985-03-14", None]),
         ("start_time", ["1985-03-14", "10:00"], ["00:00:00", "10:00:00"]),
+        # A date-named column drops the time of day; other names keep it.
+        (
+            "date_of_death",
+            ["2019-06-01", "2019-06-01T08:30:00Z"],
+            ["2019-06-01", "2019-06-01"],
+        ),
+        (
+            "created_at",
+            ["2019-06-01", "2019-06-01T08:30:00Z"],
+            ["2019-06-01T00:00:00", "2019-06-01T08:30:00"],
+        ),
     ],
 )
 def test_auto_format_writes_one_layout_for_the_whole_column(
