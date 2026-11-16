@@ -153,8 +153,7 @@ before release.
 
 ## Release gates
 
-- **Quality:** `task check` is green, `mypy --strict` has been run clean, and
-  there are no xfailed tests.
+- **Quality:** `task check` and `task test` are green.
 - **Packaging:** the plugins have complete `pyproject.toml` metadata
   (dependency on `dataclean`, description, README). The `dataclean-ibis`
   plugin is currently missing these.
