@@ -24,7 +24,12 @@ TEXT_NULL_TOKENS: tuple[str, ...] = ("null", "none", "undefined", "n/a", "-")
 
 
 def null_token_set(tokens: Iterable[str]) -> frozenset[str]:
-    """Build the lookup set for :func:`is_null_token`, lower-cased once."""
+    """Build the lookup set for :func:`is_null_token`, lower-cased once.
+
+    Example:
+        >>> sorted(null_token_set(tokens=["NULL", "n/a"]))
+        ['n/a', 'null']
+    """
     return frozenset(token.lower() for token in tokens)
 
 
@@ -34,5 +39,14 @@ def is_null_token(value: str, tokens: frozenset[str]) -> bool:
     Args:
         value: The text to test, already stripped.
         tokens: A set built with :func:`null_token_set`.
+
+    Example:
+        >>> tokens = null_token_set(tokens=COMMON_NULL_TOKENS)
+        >>> is_null_token(value="N/A", tokens=tokens)
+        True
+        >>> is_null_token(value="", tokens=tokens)
+        True
+        >>> is_null_token(value="Na", tokens=null_token_set(tokens=TEXT_NULL_TOKENS))
+        False
     """
     return not value or value.lower() in tokens

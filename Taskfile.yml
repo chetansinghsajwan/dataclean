@@ -377,9 +377,9 @@ tasks:
             - task: test:ibis
 
     test:core:
-        desc: Run the test suite
+        desc: run the test suite
         cmds:
-            - uv run pytest tests
+            - uv run pytest tests --doctest-modules src/dataclean
 
     test:cov:
         desc: Run the core tests with a coverage report

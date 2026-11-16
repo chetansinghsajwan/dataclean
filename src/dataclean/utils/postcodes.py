@@ -243,6 +243,14 @@ def format_postcode(value: str, country: str | None) -> str:
 
     Returns:
         The postcode in its country's layout, or ``value`` unchanged.
+
+    Example:
+        >>> format_postcode(value="K1A0B1", country="CA")
+        'K1A 0B1'
+        >>> format_postcode(value="560001", country="IN")
+        '560001'
+        >>> format_postcode(value="ABC", country=None)
+        'ABC'
     """
     entry = _POSTCODES.get(country.upper()) if country else None
     if entry is None:

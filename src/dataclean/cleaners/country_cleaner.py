@@ -58,7 +58,14 @@ _MIN_FUZZY_LENGTH = 5
 
 
 def _normalize_name(value: str) -> str:
-    """Fold case, accents, dots and a leading "the" so equal names compare equal."""
+    """Fold case, accents, dots and a leading "the" so equal names compare equal.
+
+    Example:
+        >>> _normalize_name(value="The Côte d'Ivoire")
+        'cote d ivoire'
+        >>> _normalize_name(value="St. Kitts & Nevis")
+        'st kitts and nevis'
+    """
     value = unicodedata.normalize("NFKD", value.casefold())
     value = "".join(c for c in value if not unicodedata.combining(c))
     value = value.replace("&", " and ").replace(".", "")
@@ -96,6 +103,14 @@ class CountryCleaner(Cleaner):
     alpha-2/alpha-3 code lookup, exact name lookup, and fuzzy name
     matching), then formats the resolved country according to
     ``out_format``.
+
+    Example:
+        >>> CountryCleaner().clean_row(v="india")
+        'India'
+        >>> CountryCleaner().clean_row(v="U.S.A.")
+        'United States'
+        >>> CountryCleaner().clean_row(v="zzz") is None
+        True
     """
 
     @checked
@@ -353,13 +368,25 @@ class CountryCleaner(Cleaner):
 
     @staticmethod
     def _find_country_alpha2(v: str) -> Details | None:
-        """Look up a country by exact ISO 3166-1 alpha-2 code (case-insensitive)."""
+        """Look up a country by exact ISO 3166-1 alpha-2 code (case-insensitive).
+
+        Example:
+            >>> CountryCleaner._find_country_alpha2(v="in").name
+            'India'
+            >>> CountryCleaner._find_country_alpha2(v="xx") is None
+            True
+        """
         result = pycountry.countries.get(alpha_2=v.upper())
         return None if result is None else CountryCleaner._details(result)
 
     @staticmethod
     def _find_country_alpha3(v: str) -> Details | None:
-        """Look up a country by exact ISO 3166-1 alpha-3 code (case-insensitive)."""
+        """Look up a country by exact ISO 3166-1 alpha-3 code (case-insensitive).
+
+        Example:
+            >>> CountryCleaner._find_country_alpha3(v="ind").alpha2
+            'IN'
+        """
         result = pycountry.countries.get(alpha_3=v.upper())
         return None if result is None else CountryCleaner._details(result)
 
@@ -370,6 +397,12 @@ class CountryCleaner(Cleaner):
         Matches the ISO, common and official names and a few aliases such as
         "USA" or "Deutschland". Names shared by two countries, such as "Korea",
         give None.
+
+        Example:
+            >>> CountryCleaner._find_country_name(v="deutschland").name
+            'Germany'
+            >>> CountryCleaner._find_country_name(v="Korea") is None
+            True
         """
         alpha2 = CountryCleaner._NAME_INDEX.get(_normalize_name(v))
         if alpha2 is None:
@@ -383,6 +416,10 @@ class CountryCleaner(Cleaner):
         The similarity score counts a swapped pair of letters ("indai") as two
         edits and rejects it, so this accepts one edit, where a swap counts as
         one. It needs exactly one country within that distance.
+
+        Example:
+            >>> CountryCleaner._find_country_name_one_edit(v="indai").name
+            'India'
         """
         codes = {
             CountryCleaner._NAME_INDEX[name]
@@ -411,6 +448,12 @@ class CountryCleaner(Cleaner):
             The best-matching country's Details if its similarity score
             meets threshold, otherwise None. Values shorter than
             ``_MIN_FUZZY_LENGTH`` characters never match.
+
+        Example:
+            >>> CountryCleaner._find_country_name_fuzzy(v="Untied States", threshold=0.9).name
+            'United States'
+            >>> CountryCleaner._find_country_name_fuzzy(v="oman", threshold=0.9) is None
+            True
         """
         v = _normalize_name(v)
         if len(v) < _MIN_FUZZY_LENGTH or v in _AMBIGUOUS_NAMES:

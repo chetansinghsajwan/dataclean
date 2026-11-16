@@ -28,6 +28,29 @@ class Scd2:
         from_col: Timestamp column where a version became effective.
         to_col: Timestamp column where a version stopped being effective, or
             ``None`` if the table has none.
+
+    Example:
+        >>> Scd2(key_cols=("id",)).protected_cols
+        ('id', 'scd_active', 'scd_from', 'scd_to')
+
+        A rerun cleans only the versions that are new or have closed:
+
+        >>> import os, tempfile
+        >>> import pandas as pd
+        >>> from dataclean import clean_paths
+        >>> def row(id, email, active, frm, to=None):
+        ...     return {"id": id, "email": email, "scd_active": active, "scd_from": frm, "scd_to": to}
+        >>> scd = Scd2(key_cols=("id",))
+        >>> with tempfile.TemporaryDirectory() as root:
+        ...     src, out = os.path.join(root, "in.csv"), os.path.join(root, "out.csv")
+        ...     pd.DataFrame([row(id=1, email=" A@X.COM ", active=True, frm="2024-01-01")]).to_csv(src, index=False)
+        ...     _ = clean_paths(paths=[src], write_path=out, catalog="pandas", scd=scd)
+        ...     closed = row(id=1, email=" A@X.COM ", active=False, frm="2024-01-01", to="2024-03-01")
+        ...     new = row(id=1, email=" NEW@X.COM ", active=True, frm="2024-03-01")
+        ...     pd.DataFrame([closed, new]).to_csv(src, index=False)
+        ...     _ = clean_paths(paths=[src], write_path=out, catalog="pandas", scd=scd)
+        ...     pd.read_csv(out)[["email", "scd_active"]].values.tolist()
+        [['a@x.com', False], ['new@x.com', True]]
     """
 
     key_cols: tuple[str, ...]

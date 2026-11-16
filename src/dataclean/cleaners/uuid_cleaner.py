@@ -41,6 +41,12 @@ class UuidCleaner(Cleaner):
             more than one UUID the value becomes None, since the right one
             cannot be told. Set it to False to accept only a value that is
             nothing but a UUID.
+
+    Example:
+        >>> UuidCleaner().clean_row(v="{123E4567-E89B-12D3-A456-426614174000}")
+        '123e4567-e89b-12d3-a456-426614174000'
+        >>> UuidCleaner().clean_row(v="nope") is None
+        True
     """
 
     class Format(StrEnum):

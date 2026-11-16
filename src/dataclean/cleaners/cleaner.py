@@ -45,6 +45,16 @@ class Cleaner(ABC):
         inputs: The resolved input schema, computed from ``_inputs()`` and
             validated against the ``clean_row`` signature.
         outputs: The resolved output schema, computed from ``_outputs()``.
+
+    Example:
+        >>> class UpperCleaner(Cleaner):
+        ...     def clean_row(self, v: str | None) -> str | None:
+        ...         return v.upper() if v else None
+        >>> cleaner = UpperCleaner(tags=("demo",))
+        >>> cleaner.clean_row(v="abc")
+        'ABC'
+        >>> cleaner.name
+        'UpperCleaner(demo)'
     """
 
     MAX_SCORE: float = 1.0
@@ -119,7 +129,15 @@ class Cleaner(ABC):
     outputs: OutputSchema = field(init=False)
 
     def __post_init__(self) -> None:
-        """Compute the cleaner's display name and resolve its input/output schemas."""
+        """Compute the cleaner's display name and resolve its input/output schemas.
+
+        Example:
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v.upper() if v else None
+            >>> [col.key for col in UpperCleaner().inputs.cols]
+            ['value']
+        """
         base = type(self).__name__
         self._name = f"{base}({', '.join(self.tags)})" if self.tags else base
         self.inputs = self._infer_inputs()
@@ -145,6 +163,13 @@ class Cleaner(ABC):
             TypeError: If ``clean_row`` declares ``*args`` or ``**kwargs``,
                 or if a declared input schema does not match the
                 ``clean_row`` parameters.
+
+        Example:
+            >>> class JoinCleaner(Cleaner):
+            ...     def clean_row(self, first: str, last: str | None = None) -> str:
+            ...         return f"{first} {last or ''}".strip()
+            >>> [(col.key, col.required) for col in JoinCleaner().inputs.cols]
+            [('first', True), ('last', False)]
         """
 
         declared_inputs = self._inputs()
@@ -193,7 +218,15 @@ class Cleaner(ABC):
 
     @property
     def name(self) -> str:
-        """Return the cleaner's display name (class name plus any tags)."""
+        """Return the cleaner's display name (class name plus any tags).
+
+        Example:
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v
+            >>> UpperCleaner().name
+            'UpperCleaner'
+        """
         return self._name
 
     @abstractmethod
@@ -211,6 +244,13 @@ class Cleaner(ABC):
         Returns:
             The cleaned value for a single-output cleaner, or a tuple of
             cleaned values for a multi-output cleaner.
+
+        Example:
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v.upper() if v else None
+            >>> UpperCleaner().clean_row(v="abc")
+            'ABC'
         """
         pass
 
@@ -221,6 +261,13 @@ class Cleaner(ABC):
         ``detector`` metadata override this; otherwise the schema is
         inferred from ``clean_row``'s signature. Defaults to an empty
         schema, meaning "infer from clean_row".
+
+        Example:
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v
+            >>> UpperCleaner()._inputs().cols
+            ()
         """
         return Cleaner.InputSchema()
 
@@ -229,6 +276,13 @@ class Cleaner(ABC):
 
         Defaults to a single unnamed STR output column; subclasses override
         this to declare their actual output columns, dtypes, and roles.
+
+        Example:
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v
+            >>> [col.dtype for col in UpperCleaner().outputs.cols]
+            [str]
         """
         return Cleaner.OutputSchema(cols=(Cleaner.OutputSchema.Column(),))
 
@@ -254,6 +308,17 @@ class Cleaner(ABC):
                 those column names, split the same way as for
                 ``match_score``. Read names from these, not from the raw
                 column names.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v
+            >>> cleaner = UpperCleaner()
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": ["x"]}))
+            >>> cleaner.fit(df=df, role_columns={"value": "a"}, role_words={"value": ("a",)}) is cleaner
+            True
         """
         return self
 
@@ -273,6 +338,16 @@ class Cleaner(ABC):
             A confidence score between MIN_SCORE and MAX_SCORE (inclusive).
             The base implementation always returns MIN_SCORE; subclasses
             override this to inspect column names and/or sampled values.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> class UpperCleaner(Cleaner):
+            ...     def clean_row(self, v: str | None) -> str | None:
+            ...         return v
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": ["x"]}))
+            >>> UpperCleaner().match_score(df=df, cols=("a",), words=("a",))
+            0.0
         """
         return Cleaner.MIN_SCORE
 

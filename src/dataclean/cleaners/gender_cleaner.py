@@ -30,6 +30,12 @@ class GenderCleaner(EnumCleaner):
     case, so they become None. Decision: a refusal such as "prefer not to say"
     is missing data, not a gender, so it is not mapped to "other"; ``x`` is
     the non-binary marker and stays "other".
+
+    Example:
+        >>> GenderCleaner().clean_row(v="m")
+        'Male'
+        >>> GenderCleaner().clean_row(v="Female")
+        'Female'
     """
 
     class Format(StrEnum):

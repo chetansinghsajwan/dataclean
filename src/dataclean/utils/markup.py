@@ -54,16 +54,26 @@ def strip_html(text: str, replacement: str = " ") -> str:
 
     Returns:
         The text without markup. Entities such as ``&amp;`` are left as is.
+
+    Example:
+        >>> strip_html(text="<b>a</b>b", replacement="")
+        'ab'
+        >>> strip_html(text="a<script>x()</script>b")
+        'a b'
     """
     return _MARKUP_RE.sub(replacement, text)
 
 
 def plain_text(text: str) -> str:
-    """Return ``text`` as plain words: no HTML, no emoji, one space between words.
+    r"""Return ``text`` as plain words: no HTML, no emoji, one space between words.
 
     Decision: the cleaners that read a value written by people share this
     first step, so a value pasted from a web page or typed with a decoration
     is treated the same in every column kind.
+
+    Example:
+        >>> plain_text(text="<p>Hi \U0001f600  <b>there</b></p>")
+        'Hi there'
     """
     return " ".join(remove_emoji(strip_html(text)).split())
 
@@ -92,6 +102,10 @@ def html_hrefs(text: str) -> tuple[str, ...]:
 
     Returns:
         The stripped ``href`` values; empty ones are left out.
+
+    Example:
+        >>> html_hrefs(text='<a href="https://x.com?a=1&amp;b=2">x</a> <a href=tel:123>t</a>')
+        ('https://x.com?a=1&b=2', 'tel:123')
     """
     visible = _HIDDEN_RE.sub(" ", text)
     values = (html.unescape("".join(m)).strip() for m in _HREF_RE.findall(visible))

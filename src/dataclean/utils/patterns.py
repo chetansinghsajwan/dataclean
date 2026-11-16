@@ -15,7 +15,14 @@ _REGEX_META = frozenset("\\.^$*+?{}[]()|")
 
 
 def is_regex(pattern: str) -> bool:
-    """Return whether ``pattern`` is a regex, written with the ``re:`` prefix."""
+    r"""Return whether ``pattern`` is a regex, written with the ``re:`` prefix.
+
+    Example:
+        >>> is_regex(pattern="re:data/.*\\.csv")
+        True
+        >>> is_regex(pattern="data/*.csv")
+        False
+    """
     return pattern.startswith(REGEX_PREFIX)
 
 
@@ -24,6 +31,14 @@ def compile_regex(pattern: str) -> re.Pattern[str]:
 
     Raises:
         ValueError: If the pattern is not a valid regex.
+
+    Example:
+        >>> compile_regex(pattern="re:data/.*[.]csv").fullmatch("data/a.csv") is not None
+        True
+        >>> compile_regex(pattern="re:(")
+        Traceback (most recent call last):
+            ...
+        ValueError: Invalid regex pattern 're:(': missing ), unterminated subpattern at position 0
     """
     try:
         return re.compile(pattern.removeprefix(REGEX_PREFIX))
@@ -32,7 +47,14 @@ def compile_regex(pattern: str) -> re.Pattern[str]:
 
 
 def has_glob(pattern: str) -> bool:
-    """Return whether ``pattern`` holds a glob wildcard (``*``, ``?`` or ``[``)."""
+    """Return whether ``pattern`` holds a glob wildcard (``*``, ``?`` or ``[``).
+
+    Example:
+        >>> has_glob(pattern="data/*.csv")
+        True
+        >>> has_glob(pattern="data/a.csv")
+        False
+    """
     return any(char in _GLOB_CHARS for char in pattern)
 
 
@@ -57,6 +79,17 @@ def expand_local_paths(patterns: Iterable[str]) -> set[str]:
 
     Raises:
         ValueError: If a regex pattern is not a valid regex.
+
+    Example:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as root:
+        ...     for name in ("a.csv", "b.csv", "c.txt"):
+        ...         open(os.path.join(root, name), "w").close()
+        ...     found = expand_local_paths(patterns=[os.path.join(root, "*.csv")])
+        ...     sorted(os.path.basename(path) for path in found)
+        ['a.csv', 'b.csv']
+        >>> expand_local_paths(patterns=["missing.csv"])
+        {'missing.csv'}
     """
     paths: set[str] = set()
     for pattern in patterns:
@@ -74,7 +107,17 @@ def expand_local_paths(patterns: Iterable[str]) -> set[str]:
 
 
 def _expand_regex(pattern: str) -> set[str]:
-    """Return the files below the regex's literal directory that it matches."""
+    """Return the files below the regex's literal directory that it matches.
+
+    Example:
+        >>> import os, tempfile
+        >>> with tempfile.TemporaryDirectory() as root:
+        ...     for name in ("a.csv", "c.txt"):
+        ...         open(os.path.join(root, name), "w").close()
+        ...     found = _expand_regex(pattern=f"re:{root}/.*[.]csv")
+        ...     sorted(os.path.basename(path) for path in found)
+        ['a.csv']
+    """
     regex = compile_regex(pattern)
     body = pattern.removeprefix(REGEX_PREFIX)
 

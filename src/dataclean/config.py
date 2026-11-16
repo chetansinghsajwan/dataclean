@@ -64,6 +64,13 @@ class Config:
             use, or ``None`` if none is configured.
         inplace: If True, cleaning operations mutate dataframes in place.
             Defaults to True.
+
+    Example:
+        >>> custom = Config(ignore_cols=["id"])
+        >>> custom.ignore_cols
+        ['id']
+        >>> any(isinstance(cleaner, EmailCleaner) for cleaner in custom.cleaners)
+        True
     """
 
     ignore_cols: list[str] = field(default_factory=list)
@@ -78,7 +85,12 @@ class Config:
     inplace: bool = True
 
     def __post_init__(self) -> None:
-        """Register all built-in cleaner types."""
+        """Register all built-in cleaner types.
+
+        Example:
+            >>> len(Config().cleaners) > 0
+            True
+        """
         self.register_cleaner(AddressCleaner())
         self.register_cleaner(BoolCleaner())
         self.register_cleaner(CountryCleaner())
@@ -94,13 +106,31 @@ class Config:
         self.register_cleaner(UuidCleaner())
 
     def register_dataframe(self, api: type[DataFrame]) -> None:
-        """Add a :class:`~dataclean.engine.DataFrame` engine adapter type, if not already present."""
+        """Add a :class:`~dataclean.engine.DataFrame` engine adapter type, if not already present.
+
+        Example:
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> custom = Config()
+            >>> custom.register_dataframe(api=PandasDataFrame)
+            >>> custom.register_dataframe(api=PandasDataFrame)
+            >>> len(custom.dataframe_apis)
+            1
+        """
 
         if api not in self.dataframe_apis:
             self.dataframe_apis.append(api)
 
     def register_cleaner(self, api: Cleaner) -> None:
-        """Add a :class:`~dataclean.cleaners.Cleaner` instance, if not already present."""
+        """Add a :class:`~dataclean.cleaners.Cleaner` instance, if not already present.
+
+        Example:
+            >>> custom = Config(cleaners=[])
+            >>> custom.cleaners.clear()
+            >>> custom.register_cleaner(api=EmailCleaner())
+            >>> custom.register_cleaner(api=EmailCleaner())
+            >>> len(custom.cleaners)
+            1
+        """
 
         if api not in self.cleaners:
             self.cleaners.append(api)
@@ -111,6 +141,25 @@ class Config:
         Raises:
             ValueError: If one of the catalog's ``schemes`` is already
                 registered by a different catalog type.
+
+        Example:
+            >>> from dataclean.engine import Catalog
+            >>> class MemoryCatalog(Catalog):
+            ...     schemes = ("memory",)
+            ...     def expand_paths(self, paths):
+            ...         return set(paths)
+            ...     def read_df(self, path):
+            ...         raise NotImplementedError
+            ...     def write_df(self, df, path):
+            ...         raise NotImplementedError
+            >>> custom = Config()
+            >>> custom.register_catalog(catalog=MemoryCatalog)
+            >>> custom.catalog_types == [MemoryCatalog]
+            True
+            >>> custom.register_catalog(catalog=type("Other", (MemoryCatalog,), {}))
+            Traceback (most recent call last):
+                ...
+            ValueError: Scheme 'memory' of Other is already registered by MemoryCatalog
         """
 
         if catalog in self.catalog_types:
@@ -126,7 +175,22 @@ class Config:
         self.catalog_types.append(catalog)
 
     def register_preset(self, preset: Preset) -> None:
-        """Add a :class:`~dataclean.preset.Preset` instance, if not already present."""
+        """Add a :class:`~dataclean.preset.Preset` instance, if not already present.
+
+        Example:
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> class EmailPreset(Preset):
+            ...     def match(self, ctx):
+            ...         return 1.0
+            ...     def get(self):
+            ...         return {"email": EmailCleaner()}
+            >>> custom = Config()
+            >>> preset = EmailPreset()
+            >>> custom.register_preset(preset=preset)
+            >>> custom.register_preset(preset=preset)
+            >>> len(custom.presets)
+            1
+        """
         if preset not in self.presets:
             self.presets.append(preset)
 

@@ -26,7 +26,13 @@ class EnumCleanerMatcher(Protocol):
     """Callable protocol for predicates that decide whether a value matches a case."""
 
     def __call__(self, v: str) -> bool:
-        """Return True when the value belongs to the case this matcher stands for."""
+        """Return True when the value belongs to the case this matcher stands for.
+
+        Example:
+            >>> matcher: EnumCleanerMatcher = lambda v: v.startswith("a")
+            >>> matcher(v="apple")
+            True
+        """
         ...
 
 
@@ -43,6 +49,13 @@ class EnumCleaner(Cleaner):
     (matching prefixes/suffixes/words) before falling back to a
     data-sampling pass that checks what fraction of a column's distinct
     values are matched by any configured case.
+
+    Example:
+        >>> cleaner = EnumCleaner(cases={"M": ["m", "male"], "F": ["f", "female"]})
+        >>> cleaner.clean_row(v="male")
+        'M'
+        >>> cleaner.clean_row(v="other") is None
+        True
     """
 
     # Share of sampled values that must match a case before value-only
@@ -56,6 +69,16 @@ class EnumCleaner(Cleaner):
 
         Attributes:
             matchers: The sub-matchers to try, in order.
+
+        Example:
+            >>> matcher = EnumCleaner.CombinedMatcher(
+            ...     matchers=[
+            ...         EnumCleaner.ExactMatcher(variants=["yes"]),
+            ...         EnumCleaner.RegexMatcher(pattern=r"y(es)?"),
+            ...     ]
+            ... )
+            >>> matcher(v="y")
+            True
         """
 
         matchers: list[EnumCleanerMatcher]
@@ -64,7 +87,15 @@ class EnumCleaner(Cleaner):
             self.matchers = list(matchers)
 
         def __call__(self, v: str) -> bool:
-            """Return True if any sub-matcher accepts ``v``."""
+            """Return True if any sub-matcher accepts ``v``.
+
+            Example:
+                >>> matcher = EnumCleaner.CombinedMatcher(
+                ...     matchers=[EnumCleaner.ExactMatcher(variants=["a"])]
+                ... )
+                >>> matcher(v="b")
+                False
+            """
             return any(matcher(v) for matcher in self.matchers)
 
     @checked
@@ -74,6 +105,11 @@ class EnumCleaner(Cleaner):
         Attributes:
             variants: The accepted literal values.
             case_sensitive: Whether comparison is case-sensitive.
+
+        Example:
+            >>> matcher = EnumCleaner.ExactMatcher(variants=["Yes"], case_sensitive=False)
+            >>> matcher(v="YES")
+            True
         """
 
         variants: frozenset[str]
@@ -95,7 +131,12 @@ class EnumCleaner(Cleaner):
             self.case_sensitive = case_sensitive
 
         def __call__(self, v: str) -> bool:
-            """Return True if ``v`` exactly equals one of ``variants``."""
+            """Return True if ``v`` exactly equals one of ``variants``.
+
+            Example:
+                >>> EnumCleaner.ExactMatcher(variants=["Yes"])(v="yes")
+                False
+            """
             if not self.case_sensitive:
                 v = v.lower()
 
@@ -108,6 +149,13 @@ class EnumCleaner(Cleaner):
         Attributes:
             pattern: The compiled pattern the value must fully match.
             case_sensitive: Whether the match is case-sensitive.
+
+        Example:
+            >>> matcher = EnumCleaner.RegexMatcher(pattern=r"y(es)?")
+            >>> matcher(v="YES")
+            True
+            >>> matcher(v="yesterday")
+            False
         """
 
         pattern: re.Pattern
@@ -134,7 +182,12 @@ class EnumCleaner(Cleaner):
             self.case_sensitive = case_sensitive
 
         def __call__(self, v: str) -> bool:
-            """Return True if ``v`` fully matches ``pattern``."""
+            """Return True if ``v`` fully matches ``pattern``.
+
+            Example:
+                >>> EnumCleaner.RegexMatcher(pattern="[0-9]+")(v="123")
+                True
+            """
             if not self.case_sensitive:
                 v = v.lower()
 
@@ -152,6 +205,13 @@ class EnumCleaner(Cleaner):
             threshold: Minimum similarity ratio, on a 0.0-1.0 scale, required
                 to accept a value.
             case_sensitive: Whether comparison is case-sensitive.
+
+        Example:
+            >>> matcher = EnumCleaner.FuzzyMatcher(variants=["female"], threshold=0.8)
+            >>> matcher(v="femael")
+            True
+            >>> matcher(v="other")
+            False
         """
 
         variants: frozenset[str]
@@ -188,7 +248,12 @@ class EnumCleaner(Cleaner):
             self.case_sensitive = case_sensitive
 
         def __call__(self, v: str) -> bool:
-            """Return True if ``v`` is similar enough to any variant."""
+            """Return True if ``v`` is similar enough to any variant.
+
+            Example:
+                >>> EnumCleaner.FuzzyMatcher(variants=["abcd"], threshold=0.7)(v="abce")
+                True
+            """
             if not self.case_sensitive:
                 v = v.lower()
 
@@ -230,6 +295,16 @@ class EnumCleaner(Cleaner):
                 score immediately.
             tags: Tags identifying this cleaner instance, passed through to
                 the base ``Cleaner``.
+
+        Example:
+            >>> list(EnumCleaner(cases=["a", "b"]).cases)
+            ['a', 'b']
+            >>> cleaner = EnumCleaner(
+            ...     cases={True: ["yes", "y"], False: ["no", "n"]},
+            ...     cleaner_matching_prefixes=["is"],
+            ... )
+            >>> sorted(cleaner.cleaner_matching_prefixes)
+            ['is']
         """
         _logger.info("Compiling cases...")
         self._cases = self._compile_cases(cases)
@@ -242,22 +317,45 @@ class EnumCleaner(Cleaner):
 
     @property
     def cases(self) -> dict[CaseKey, EnumCleanerMatcher]:
-        """Return the compiled mapping of canonical case key to matcher."""
+        """Return the compiled mapping of canonical case key to matcher.
+
+        Example:
+            >>> list(EnumCleaner(cases={"M": "m", "F": "f"}).cases)
+            ['M', 'F']
+        """
         return self._cases
 
     @property
     def cleaner_matching_prefixes(self) -> frozenset[str]:
-        """Return the column-name prefixes that force a max match score."""
+        """Return the column-name prefixes that force a max match score.
+
+        Example:
+            >>> cleaner = EnumCleaner(cases=["a"], cleaner_matching_prefixes=["is"])
+            >>> sorted(cleaner.cleaner_matching_prefixes)
+            ['is']
+        """
         return self._cleaner_matching_prefixes
 
     @property
     def cleaner_matching_suffixes(self) -> frozenset[str]:
-        """Return the column-name suffixes that force a max match score."""
+        """Return the column-name suffixes that force a max match score.
+
+        Example:
+            >>> cleaner = EnumCleaner(cases=["a"], cleaner_matching_suffixes=["flag"])
+            >>> sorted(cleaner.cleaner_matching_suffixes)
+            ['flag']
+        """
         return self._cleaner_matching_suffixes
 
     @property
     def cleaner_matching_words(self) -> frozenset[str]:
-        """Return the column-name words that force a max match score."""
+        """Return the column-name words that force a max match score.
+
+        Example:
+            >>> cleaner = EnumCleaner(cases=["a"], cleaner_matching_words=["gender"])
+            >>> sorted(cleaner.cleaner_matching_words)
+            ['gender']
+        """
         return self._cleaner_matching_words
 
     @staticmethod
@@ -279,6 +377,11 @@ class EnumCleaner(Cleaner):
         Raises:
             TypeError: If a mapping value is not a string, an iterable of
                 strings, or a callable matcher.
+
+        Example:
+            >>> compiled = EnumCleaner._compile_cases(cases={"M": ["m", "male"]})
+            >>> compiled["M"](v="male")
+            True
         """
         Matcher = EnumCleanerMatcher
         compiled_cases: dict[EnumCleaner.CaseKey, Matcher] = {}
@@ -322,6 +425,13 @@ class EnumCleaner(Cleaner):
         Returns:
             The canonical case key of the first matching case, or None if
             no case matches.
+
+        Example:
+            >>> cleaner = EnumCleaner(cases={1: ["one", "uno"], 2: "two"})
+            >>> cleaner.clean_row(v="uno")
+            1
+            >>> cleaner.clean_row(v="three") is None
+            True
         """
 
         assert len(v.strip()) > 0, "v must be a non-empty string"

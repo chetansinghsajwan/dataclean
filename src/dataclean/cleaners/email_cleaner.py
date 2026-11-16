@@ -75,6 +75,14 @@ class EmailCleaner(Cleaner):
             exactly one, such as ``gmial.com`` or ``gmail.con``, is corrected
             to that provider (one edit for short domains, two for longer ones).
             Known domains are never changed.
+
+    Example:
+        >>> EmailCleaner().clean_row(v=" John.Doe+Promo@GMAIL.com ")
+        'john.doe+promo@gmail.com'
+        >>> EmailCleaner(keep_tags=False).clean_row(v="john+promo@gmail.com")
+        'john@gmail.com'
+        >>> EmailCleaner().clean_row(v="not an email") is None
+        True
     """
 
     class OutputFormat(StrEnum):
@@ -210,7 +218,12 @@ class EmailCleaner(Cleaner):
 
     @staticmethod
     def _mailto_targets(v: str) -> list[str]:
-        """Return the addresses in ``mailto:`` links, without their query."""
+        """Return the addresses in ``mailto:`` links, without their query.
+
+        Example:
+            >>> EmailCleaner._mailto_targets(v='<a href="mailto:a@b.com?subject=hi">mail</a>')
+            ['a@b.com']
+        """
         return [
             href[len("mailto:") :].split("?", 1)[0]
             for href in html_hrefs(v)
@@ -225,6 +238,12 @@ class EmailCleaner(Cleaner):
 
         Returns:
             The parsed components, or None if ``v`` holds no valid address.
+
+        Example:
+            >>> EmailCleaner()._parse_email(v="Ann <Ann+news@Example.com>")
+            EmailCleaner.EmailComponents(local='Ann', tag='news', domain='Example.com')
+            >>> EmailCleaner()._parse_email(v="not an email") is None
+            True
         """
         candidate = self._extract_candidate(v)
 
@@ -247,6 +266,12 @@ class EmailCleaner(Cleaner):
         A typo is one edit for a short domain and two for a longer one (a
         swap counts as one), and the provider must be strictly the closest, so
         a domain equally close to two is left as is.
+
+        Example:
+            >>> EmailCleaner._fix_domain(domain="gmial.com")
+            'gmail.com'
+            >>> EmailCleaner._fix_domain(domain="example.com")
+            'example.com'
         """
         lowered = domain.lower()
         if lowered in KNOWN_EMAIL_DOMAINS:
@@ -266,7 +291,14 @@ class EmailCleaner(Cleaner):
         return best[1]
 
     def _extract_candidate(self, v: str) -> str:
-        """Unwrap ``Name <a@b.com>``, ``mailto:``, lists, notes and quotes."""
+        """Unwrap ``Name <a@b.com>``, ``mailto:``, lists, notes and quotes.
+
+        Example:
+            >>> EmailCleaner()._extract_candidate(v="Ann <ann@example.com>")
+            'ann@example.com'
+            >>> EmailCleaner()._extract_candidate(v="mailto:ann@example.com; bob@example.com")
+            'ann@example.com'
+        """
         v = remove_invisible(v).strip()
 
         angle = self._ANGLE_RE.search(v)
@@ -279,7 +311,14 @@ class EmailCleaner(Cleaner):
         return v.strip().strip("\"'").rstrip(".")
 
     def _is_valid(self, candidate: str) -> bool:
-        """Check ``candidate`` against the ``strict`` or the loose rules."""
+        """Check ``candidate`` against the ``strict`` or the loose rules.
+
+        Example:
+            >>> EmailCleaner()._is_valid(candidate="ann@example.com")
+            True
+            >>> EmailCleaner()._is_valid(candidate="ann@example")
+            False
+        """
         if not self.strict:
             return self._LOOSE_RE.fullmatch(candidate) is not None
 

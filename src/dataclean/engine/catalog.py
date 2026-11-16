@@ -34,13 +34,37 @@ class Catalog(ABC):
     Attributes:
         schemes: Path scheme prefixes this catalog handles (without the
             ``:``). Include ``""`` to be the default for unprefixed paths.
+
+    Example:
+        >>> class MemoryCatalog(Catalog):
+        ...     schemes = ("memory",)
+        ...     def expand_paths(self, paths):
+        ...         return set(paths)
+        ...     def read_df(self, path):
+        ...         raise NotImplementedError
+        ...     def write_df(self, df, path):
+        ...         raise NotImplementedError
+        >>> MemoryCatalog().expand_paths(paths=["a", "b", "a"]) == {"a", "b"}
+        True
     """
 
     schemes: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def instantiate(cls) -> Self | None:
-        """Construct an instance of this catalog from the environment, or None if not possible."""
+        """Construct an instance of this catalog from the environment, or None if not possible.
+
+        Example:
+            >>> class NoEnvCatalog(Catalog):
+            ...     def expand_paths(self, paths):
+            ...         return set(paths)
+            ...     def read_df(self, path):
+            ...         raise NotImplementedError
+            ...     def write_df(self, df, path):
+            ...         raise NotImplementedError
+            >>> NoEnvCatalog.instantiate() is None
+            True
+        """
         return None
 
     @abstractmethod
@@ -58,6 +82,17 @@ class Catalog(ABC):
         Decision: the default is ``False`` so a catalog that cannot tell is
         treated as having no earlier output, and incremental cleaning falls
         back to cleaning everything.
+
+        Example:
+            >>> class NoEnvCatalog(Catalog):
+            ...     def expand_paths(self, paths):
+            ...         return set(paths)
+            ...     def read_df(self, path):
+            ...         raise NotImplementedError
+            ...     def write_df(self, df, path):
+            ...         raise NotImplementedError
+            >>> NoEnvCatalog().exists(path="out.csv")
+            False
         """
         return False
 

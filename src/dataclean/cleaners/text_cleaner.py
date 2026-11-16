@@ -71,6 +71,12 @@ class TextCleaner(Cleaner):
         infinity_as_null: If True, `inf` and `infinity` (with an optional sign)
             are also treated as placeholders. They usually come from
             float serialization, not from real text.
+
+    Example:
+        >>> TextCleaner().clean_row(v=" <b>Hello</b>   World &amp; co ")
+        'hello world & co'
+        >>> TextCleaner().clean_row(v="null") is None
+        True
     """
 
     lowercase: bool = True
@@ -196,7 +202,12 @@ class TextCleaner(Cleaner):
 
     @staticmethod
     def _strip_symbols(value: str) -> str:
-        """Drop characters in the Unicode symbol categories (Sm, Sc, Sk, So)."""
+        """Drop characters in the Unicode symbol categories (Sm, Sc, Sk, So).
+
+        Example:
+            >>> TextCleaner._strip_symbols(value="a+b © c")
+            'ab  c'
+        """
         if value.isascii() and value.isalnum():
             return value
         return "".join(

@@ -21,10 +21,21 @@ _logger = logging.getLogger(__name__)
 @checked
 @dataclass
 class PluginLoader:
-    """Discovers installed ``dataclean-*`` packages and registers their contents."""
+    """Discovers installed ``dataclean-*`` packages and registers their contents.
+
+    Example:
+        >>> loader = PluginLoader()
+        >>> all(name.startswith("dataclean-") for name in loader.find_plugins())
+        True
+    """
 
     def find_plugins(self) -> set[str]:
-        """Return the distribution names of all installed ``dataclean-*`` packages."""
+        """Return the distribution names of all installed ``dataclean-*`` packages.
+
+        Example:
+            >>> "dataclean-pandas" in PluginLoader().find_plugins()
+            True
+        """
 
         # Get all installed distributions
         installed_packages = importlib.metadata.distributions()
@@ -53,6 +64,9 @@ class PluginLoader:
         Raises:
             RuntimeError: If the imported module's ``info`` attribute is not
                 a :class:`~dataclean.plugins.info.PluginInfo` instance.
+
+        Example:
+            >>> PluginLoader().load_plugin(package_name="dataclean-pandas")
         """
 
         from dataclean.config import config
@@ -88,7 +102,11 @@ class PluginLoader:
             config.register_preset(preset)
 
     def load_plugins(self) -> None:
-        """Discover all installed plugins via :meth:`find_plugins` and load each one."""
+        """Discover all installed plugins via :meth:`find_plugins` and load each one.
+
+        Example:
+            >>> PluginLoader().load_plugins()
+        """
         _logger.info("Finding plugins...")
         plugins = self.find_plugins()
 

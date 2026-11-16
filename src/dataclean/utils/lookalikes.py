@@ -46,6 +46,14 @@ def looks_like_code(text: str) -> bool:
     Suits plain-text columns such as names. It is data hygiene, not a security
     check: it only decides that a value cannot be ordinary text, so a cleaner
     can null it.
+
+    Example:
+        >>> looks_like_code(text="{{name}}")
+        True
+        >>> looks_like_code(text="drop table users")
+        True
+        >>> looks_like_code(text="AT&T")
+        False
     """
     return bool(_CODE_CHARS.search(text) or _SQL.search(text) or _REPEATED.search(text))
 
@@ -55,6 +63,12 @@ def looks_like_path(text: str) -> bool:
 
     Suits columns that must not hold a path, such as names. Do not use it on
     file-path columns.
+
+    Example:
+        >>> looks_like_path(text="../etc/passwd")
+        True
+        >>> looks_like_path(text="AC/DC")
+        False
     """
     return bool(_PATH.search(text))
 
@@ -64,6 +78,12 @@ def looks_like_link(text: str) -> bool:
 
     Suits columns that must not hold one, such as names. Do not use it on
     email or URL columns.
+
+    Example:
+        >>> looks_like_link(text="bob@example.com")
+        True
+        >>> looks_like_link(text="Bob")
+        False
     """
     return bool(_LINK.search(text))
 
@@ -74,5 +94,11 @@ def looks_like_junk(text: str) -> bool:
     Decision: the name and address cleaners share this one test, so the two
     cannot drift apart on what counts as junk. Do not use it on columns whose
     point is a link or a path.
+
+    Example:
+        >>> looks_like_junk(text="see https://example.com")
+        True
+        >>> looks_like_junk(text="Anne-Marie")
+        False
     """
     return looks_like_code(text) or looks_like_link(text) or looks_like_path(text)

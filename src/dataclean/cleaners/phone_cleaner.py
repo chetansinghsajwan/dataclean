@@ -34,7 +34,12 @@ _MAX_DIGITS = 15
 
 
 def _to_ascii_digits(value: str) -> str:
-    """Replace digits of other scripts, such as Arabic-Indic, with 0-9."""
+    """Replace digits of other scripts, such as Arabic-Indic, with 0-9.
+
+    Example:
+        >>> _to_ascii_digits(value="٩٨٧")
+        '987'
+    """
     return "".join(
         str(unicodedata.decimal(char)) if char.isdecimal() else char for char in value
     )
@@ -67,6 +72,12 @@ class PhoneCleaner(Cleaner):
     international prefix and non-ASCII digits are handled before parsing. A
     cell holding several numbers, split by ``/``, ``;``, ``|``, ``,``, ``&``
     or ``or``, gives the first one that cleans.
+
+    Example:
+        >>> PhoneCleaner().clean_row(v="098765 43210", country="IN")
+        '+919876543210'
+        >>> PhoneCleaner().clean_row(v="+44 20 7946 0958")
+        '+442079460958'
     """
 
     class Format(StrEnum):
@@ -126,7 +137,16 @@ class PhoneCleaner(Cleaner):
         return None
 
     def _clean_number(self, v: str, country: str | None) -> str | None:
-        """Clean a single number, as ``clean_row`` does for each part of a cell."""
+        """Clean a single number, as ``clean_row`` does for each part of a cell.
+
+        Example:
+            >>> PhoneCleaner()._clean_number(v="+91 98765 43210", country=None)
+            '+919876543210'
+            >>> PhoneCleaner()._clean_number(v="098765 43210", country="India")
+            '+919876543210'
+            >>> PhoneCleaner()._clean_number(v="1-800-FLOWERS", country="US") is None
+            True
+        """
         normalized = self._strip_noise(v)
 
         if re.match(r"^\d+(\.\d+)?([eE][+-]?\d+)$", normalized):
@@ -174,6 +194,12 @@ class PhoneCleaner(Cleaner):
         Turns "tel:+44 20 7946 0958", "+36 209 457 414 (Mobile)" and
         "00 44 20 7946 0958" into forms the parser accepts, and Arabic-Indic
         digits into 0-9.
+
+        Example:
+            >>> PhoneCleaner()._strip_noise(value="tel:+44 20 7946 0958")
+            '+44 20 7946 0958'
+            >>> PhoneCleaner()._strip_noise(value="00 44 20 7946 0958 (Mobile)")
+            '+44 20 7946 0958'
         """
         cleaned = _to_ascii_digits(value.strip())
         cleaned = _LABEL.sub("", cleaned)
@@ -182,7 +208,15 @@ class PhoneCleaner(Cleaner):
         return re.sub(r"^00\s*(?=\d)", "+", cleaned)
 
     def _render(self, number: phonenumbers.PhoneNumber) -> str:
-        """Render a valid number in ``out_format``."""
+        """Render a valid number in ``out_format``.
+
+        Example:
+            >>> number = phonenumbers.parse("+919876543210")
+            >>> PhoneCleaner()._render(number=number)
+            '+919876543210'
+            >>> PhoneCleaner(out_format=PhoneCleaner.Format.INTERNATIONAL)._render(number=number)
+            '+91 98765 43210'
+        """
         match self.out_format:
             case PhoneCleaner.Format.E164:
                 return phonenumbers.format_number(
@@ -202,7 +236,14 @@ class PhoneCleaner(Cleaner):
                 ).replace("+", "")
 
     def _regions_for(self, country: str | None) -> tuple[str, ...]:
-        """Return the regions to try: the row's country first, then ``default_regions``."""
+        """Return the regions to try: the row's country first, then ``default_regions``.
+
+        Example:
+            >>> PhoneCleaner()._regions_for(country="India")
+            ('IN',)
+            >>> PhoneCleaner()._regions_for(country=None)
+            ()
+        """
         if country is None or not country.strip():
             return self.default_regions
         region = self._country_cleaner.clean_row(country.strip())

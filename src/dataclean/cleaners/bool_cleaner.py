@@ -29,6 +29,14 @@ class BoolCleaner(EnumCleaner):
             to recognize boolean-like columns (e.g. "is_active").
         DEFAULT_MATCH_SUFFIXES: Column-name suffixes used by ``match_score``
             to recognize boolean-like columns (e.g. "active_flag").
+
+    Example:
+        >>> BoolCleaner().clean_row(v="Yes")
+        True
+        >>> BoolCleaner().clean_row(v="n")
+        False
+        >>> BoolCleaner().clean_row(v="maybe") is None
+        True
     """
 
     class Format(StrEnum):

@@ -33,7 +33,7 @@ _OTHER_KINDS = ("url", "uri", "link", "href", "id")
 @checked
 @dataclass
 class FilePathCleaner(Cleaner):
-    """Normalizes a file name or file path, tolerating common surface noise.
+    r"""Normalizes a file name or file path, tolerating common surface noise.
 
     Trims whitespace, invisible characters and wrapping quotes (as pasted by
     "Copy as path"), turns backslashes into ``separator``, collapses repeated
@@ -51,6 +51,10 @@ class FilePathCleaner(Cleaner):
     Attributes:
         separator: The path separator to write, ``/`` or ``\\``.
         lowercase_extension: If True, lowercases the file extension.
+
+    Example:
+        >>> FilePathCleaner().clean_row(v="a\\b\\Report.CSV")
+        'a/b/Report.csv'
     """
 
     separator: Literal["/", "\\"] = "/"

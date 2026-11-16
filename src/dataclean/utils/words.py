@@ -22,6 +22,12 @@ def split_words(name: str) -> tuple[str, ...]:
 
     Returns:
         The words in order.
+
+    Example:
+        >>> split_words(name="createdAt")
+        ('created', 'At')
+        >>> split_words(name="createdat")
+        ('created', 'at')
     """
     return tuple(wordninja.split(name))
 
@@ -33,12 +39,25 @@ def _phrase_words(phrase: str) -> tuple[str, ...]:
     Decision: a hint is split only on separators and digits, not by word
     frequency, so what is written is what is matched. Write ``post code``,
     not ``postcode``, since column names reach the cleaners as split words.
+
+    Example:
+        >>> _phrase_words(phrase="Post_Code")
+        ('post', 'code')
+        >>> _phrase_words(phrase="line 2")
+        ('line', '2')
     """
     return tuple(re.findall(r"[a-z]+|\d+", phrase.lower()))
 
 
 def _same_word(word: str, hint: str) -> bool:
-    """Whether ``word`` is ``hint``, or its plural with a trailing ``s``."""
+    """Whether ``word`` is ``hint``, or its plural with a trailing ``s``.
+
+    Example:
+        >>> _same_word(word="comments", hint="comment")
+        True
+        >>> _same_word(word="comment", hint="comments")
+        False
+    """
     return word == hint or (word.endswith("s") and word[:-1] == hint)
 
 
@@ -52,6 +71,14 @@ def has_words(words: tuple[str, ...], phrase: str) -> bool:
     Args:
         words: The lowercase words of the column name.
         phrase: The hint, as one word or several joined by separators.
+
+    Example:
+        >>> has_words(words=("home", "tel"), phrase="tel")
+        True
+        >>> has_words(words=("hotel",), phrase="tel")
+        False
+        >>> has_words(words=("post", "code"), phrase="post code")
+        True
     """
     hint = _phrase_words(phrase)
     size = len(hint)
@@ -65,7 +92,14 @@ def has_words(words: tuple[str, ...], phrase: str) -> bool:
 
 
 def starts_with_words(words: tuple[str, ...], phrase: str) -> bool:
-    """Whether the lowercase ``words`` begin with ``phrase`` (see ``has_words``)."""
+    """Whether the lowercase ``words`` begin with ``phrase`` (see ``has_words``).
+
+    Example:
+        >>> starts_with_words(words=("home", "tel"), phrase="home")
+        True
+        >>> starts_with_words(words=("home", "tel"), phrase="tel")
+        False
+    """
     hint = _phrase_words(phrase)
     if not hint or len(hint) > len(words):
         return False
@@ -74,7 +108,14 @@ def starts_with_words(words: tuple[str, ...], phrase: str) -> bool:
 
 
 def ends_with_words(words: tuple[str, ...], phrase: str) -> bool:
-    """Whether the lowercase ``words`` end with ``phrase`` (see ``has_words``)."""
+    """Whether the lowercase ``words`` end with ``phrase`` (see ``has_words``).
+
+    Example:
+        >>> ends_with_words(words=("home", "tel"), phrase="tel")
+        True
+        >>> ends_with_words(words=("home", "tel"), phrase="home")
+        False
+    """
     hint = _phrase_words(phrase)
     if not hint or len(hint) > len(words):
         return False

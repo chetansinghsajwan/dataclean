@@ -18,6 +18,12 @@ class EntityExtractor:
     Attributes:
         words_fn: Callable that splits a string into its constituent words
             (e.g., tokenizing "client_phone" into ("client", "phone")).
+
+    Example:
+        >>> from dataclean.utils import split_words
+        >>> extractor = EntityExtractor(words_fn=split_words)
+        >>> extractor.extract(column="client_phone", role="phone")
+        ('client',)
     """
 
     WordFn = Callable[[str], tuple[str, ...]]
@@ -33,6 +39,13 @@ class EntityExtractor:
 
         Returns:
             Tuple of entity tokens (e.g., ("client",)).
+
+        Example:
+            >>> from dataclean.utils import split_words
+            >>> EntityExtractor(words_fn=split_words).extract(
+            ...     column="manager_phone", role="phone"
+            ... )
+            ('manager',)
         """
 
         role_tokens = set(self.words_fn(role))
@@ -53,6 +66,17 @@ class EntityExtractor:
 
         Returns:
             Overlap score (0.0 to 1.0).
+
+        Example:
+            >>> from dataclean.utils import split_words
+            >>> extractor = EntityExtractor(words_fn=split_words)
+            >>> extractor.overlap(
+            ...     column_entities=("client",),
+            ...     producer_column_entities=("client", "home"),
+            ... )
+            0.5
+            >>> extractor.overlap(column_entities=(), producer_column_entities=())
+            1.0
         """
 
         if not column_entities:

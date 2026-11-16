@@ -31,6 +31,12 @@ def _is_missing(value: Any) -> bool:
     Returns:
         True for values that engines use to represent absent data: Python's
         None, and float NaN (e.g. pandas' representation of missing cells).
+
+    Example:
+        >>> _is_missing(value=float("nan"))
+        True
+        >>> _is_missing(value="")
+        False
     """
     return value is None or value != value  # noqa: PLR0124 (NaN != NaN by design)
 
@@ -41,6 +47,14 @@ def _normalize(value: Any) -> Any:
     Missing values (None, NaN) and strings that are empty or whitespace-only
     become None; other strings are stripped of surrounding whitespace; any
     non-string value is returned unchanged.
+
+    Example:
+        >>> _normalize(value="  hi ")
+        'hi'
+        >>> _normalize(value="   ") is None
+        True
+        >>> _normalize(value=5)
+        5
     """
     if _is_missing(value):
         return None
@@ -57,6 +71,15 @@ class Pipeline:
     dataframe's columns (via `Resolver`), resolves any cross-cleaner context
     dependencies and orders execution into waves (via `DependencyResolver`),
     and then runs each wave against the dataframe in turn.
+
+    Example:
+        >>> import pandas as pd
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> from dataclean_pandas import PandasDataFrame
+        >>> pipeline = Pipeline(cleaners=[EmailCleaner()])
+        >>> df = PandasDataFrame(df=pd.DataFrame({"email": [" A@X.COM "]}))
+        >>> pipeline.fit_transform(df=df).df["email"].tolist()
+        ['a@x.com']
 
     Attributes:
         _cleaners: The candidate cleaners available to the pipeline.
@@ -128,6 +151,14 @@ class Pipeline:
             original_names: Column name to the name its retained copy is
                 based on, such as the column's name before it was renamed.
                 A column not listed uses its current name. Defaults to None.
+
+        Example:
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> pipeline = Pipeline(
+            ...     cleaners=[EmailCleaner()],
+            ...     keep_original=True,
+            ...     original_suffix="_raw",
+            ... )
         """
         self._cleaners = tuple(cleaners)
         self._column_cleaners = column_cleaners or {}

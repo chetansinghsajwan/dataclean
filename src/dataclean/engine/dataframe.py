@@ -37,6 +37,12 @@ class DataType(StrEnum):
         DATE: Calendar date (no time of day).
         DATETIME: Date and time of day (a timestamp).
         TIME: Time of day (no date).
+
+    Example:
+        >>> DataType.LONG
+        long
+        >>> DataType("str") is DataType.STR
+        True
     """
 
     STR = "str"
@@ -50,7 +56,12 @@ class DataType(StrEnum):
     TIME = "time"
 
     def __repr__(self):
-        """Return the same plain value string as ``str()``, not enum repr."""
+        """Return the same plain value string as ``str()``, not enum repr.
+
+        Example:
+            >>> repr(DataType.INT)
+            'int'
+        """
         return str(self.value)
 
 
@@ -74,6 +85,12 @@ class DataReader:
             ignored. Any callable shape is accepted here — the engine
             adapter validates the call at runtime.
         cols: Names of the columns whose values are passed to ``fn``.
+
+    Example:
+        >>> seen = []
+        >>> reader = DataReader(fn=lambda a, b: seen.append((a, b)), cols=("a", "b"))
+        >>> reader.cols
+        ('a', 'b')
     """
 
     # Accept any callable shape; engines will validate at runtime
@@ -103,6 +120,15 @@ class DataWriter:
         read_cols: Names of the columns whose values are passed to ``expr``.
         write_cols: Names and :class:`DataType` of the columns to write,
             in the order ``expr``'s result should be unpacked into.
+
+    Example:
+        >>> writer = DataWriter(
+        ...     expr=lambda a: a.upper(),
+        ...     read_cols=("a",),
+        ...     write_cols=(("a_upper", DataType.STR),),
+        ... )
+        >>> writer.read_cols
+        ('a',)
     """
 
     expr: (
@@ -135,6 +161,15 @@ class DataWriter:
             TypeError: If ``expr`` is callable (not a constant).
             ValueError: If ``expr`` is a tuple whose length differs from the
                 number of write columns.
+
+        Example:
+            >>> writer = DataWriter(
+            ...     expr="n/a",
+            ...     read_cols=(),
+            ...     write_cols=(("a", DataType.STR), ("b", DataType.STR)),
+            ... )
+            >>> writer.constant_values()
+            ('n/a', 'n/a')
         """
         if callable(self.expr):
             raise TypeError("constant_values() requires a constant expr")
@@ -156,7 +191,12 @@ class Aggregators:
     """Namespace of built-in :data:`Aggregator` callables for :meth:`DataFrame.agg`."""
 
     def _count(*args, **kwargs) -> int:
-        """Return the number of positional arguments received."""
+        """Return the number of positional arguments received.
+
+        Example:
+            >>> Aggregators.count("a", "b", "c")
+            3
+        """
         return len(args)
 
     count: Aggregator = _count
@@ -172,6 +212,14 @@ def count_output_names(
     ``("count",)``; a mapping of name to ``Aggregators.count`` yields those
     names. Returns ``None`` for any other aggregation, so engines can use a
     native count for this common case and handle the rest themselves.
+
+    Example:
+        >>> count_output_names(cols=Aggregators.count)
+        ('count',)
+        >>> count_output_names(cols={"n": Aggregators.count})
+        ('n',)
+        >>> count_output_names(cols=len) is None
+        True
     """
     if cols is Aggregators.count:
         return ("count",)
@@ -204,6 +252,15 @@ class DataFrame(ABC):
         df: The underlying native dataframe object being wrapped, or
             ``None``. Primarily useful for engine adapters and tests that
             need to reach the raw object.
+
+    Example:
+        >>> import pandas as pd
+        >>> from dataclean_pandas import PandasDataFrame
+        >>> df = PandasDataFrame(df=pd.DataFrame({"a": ["x"], "b": [1]}))
+        >>> list(df.col_names())
+        ['a', 'b']
+        >>> df.count()
+        1
     """
 
     # Optional reference to the underlying raw dataframe for engine adapters and tests
@@ -212,21 +269,55 @@ class DataFrame(ABC):
     @staticmethod
     @abstractmethod
     def supports(df: Any) -> bool:
-        """Return True when this API implementation can wrap the given raw dataframe."""
+        """Return True when this API implementation can wrap the given raw dataframe.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> PandasDataFrame.supports(df=pd.DataFrame())
+            True
+            >>> PandasDataFrame.supports(df=[1, 2])
+            False
+        """
         pass
 
     def col_names(self) -> Iterator[str]:
-        """Iterate over the names of all columns, in :meth:`cols` order."""
+        """Iterate over the names of all columns, in :meth:`cols` order.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> list(df.col_names())
+            ['a', 'b']
+        """
         return (col for col, _ in self.cols())
 
     @abstractmethod
     def cols(self) -> tuple[tuple[str, DataType], ...]:
-        """Return the (name, :class:`DataType`) pairs for every column, in order."""
+        """Return the (name, :class:`DataType`) pairs for every column, in order.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.cols()
+            (('a', str), ('b', int))
+        """
         pass
 
     @abstractmethod
     def rename_cols(self, rename_map: Mapping[str, str]):
-        """Rename columns in place according to ``rename_map`` (old name -> new name)."""
+        """Rename columns in place according to ``rename_map`` (old name -> new name).
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.rename_cols(rename_map={"a": "name"})
+            >>> list(df.col_names())
+            ['name', 'b']
+        """
         pass
 
     @abstractmethod
@@ -235,12 +326,34 @@ class DataFrame(ABC):
 
         Does not mutate the dataframe; used for side effects such as
         collecting statistics or logging.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> seen = []
+            >>> df.read_cols(readers=[DataReader(fn=seen.append, cols=("b",))])
+            >>> seen
+            [1, 2, 2]
         """
         pass
 
     @abstractmethod
     def write_cols(self, writers: Iterable[DataWriter]):
-        """Compute and write columns in place per each :class:`DataWriter`."""
+        """Compute and write columns in place per each :class:`DataWriter`.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.write_cols(
+            ...     writers=[
+            ...         DataWriter(expr=lambda a: a.strip(), read_cols=("a",), write_cols=(("a", DataType.STR),))
+            ...     ]
+            ... )
+            >>> df.collect()[0]
+            ('x', 1)
+        """
         pass
 
     @abstractmethod
@@ -251,22 +364,57 @@ class DataFrame(ABC):
         copy keeps the source's values and type exactly, with no conversion
         through text, and the source column is left as is. Each copy is
         placed right after its source column.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.copy_cols(cols={"a": "a_copy"})
+            >>> list(df.col_names())
+            ['a', 'a_copy', 'b']
         """
         pass
 
     @abstractmethod
     def remove_cols(self, cols: Iterable[str]):
-        """Drop the given columns from the dataframe in place."""
+        """Drop the given columns from the dataframe in place.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.remove_cols(cols=["b"])
+            >>> list(df.col_names())
+            ['a']
+        """
         pass
 
     @abstractmethod
     def cast_cols(self, cols: Mapping[str, DataType]):
-        """Cast the given columns in place to the paired :class:`DataType`."""
+        """Cast the given columns in place to the paired :class:`DataType`.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.cast_cols(cols={"b": DataType.STR})
+            >>> df.cols()[1]
+            ('b', str)
+        """
         pass
 
     @abstractmethod
     def group_by(self, cols: Iterable[str]) -> "DataFrame":
-        """Return a new :class:`DataFrame` grouped by the given columns."""
+        """Return a new :class:`DataFrame` grouped by the given columns.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> counts = df.group_by(cols=["b"]).agg(cols=Aggregators.count).collect()
+            >>> [(int(b), int(n)) for b, n in counts]
+            [(1, 1), (2, 2)]
+        """
         pass
 
     @abstractmethod
@@ -278,6 +426,14 @@ class DataFrame(ABC):
         Args:
             cols: Either a mapping of column name to :data:`Aggregator`, an
                 iterable of aggregators to apply, or a single aggregator.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> counts = df.group_by(cols=["b"]).agg(cols=Aggregators.count).collect()
+            >>> [(int(b), int(n)) for b, n in counts]
+            [(1, 1), (2, 2)]
         """
         pass
 
@@ -288,17 +444,40 @@ class DataFrame(ABC):
         Args:
             cols: Columns to consider when determining uniqueness. If
                 ``None``, all columns are considered.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.distinct(cols=["b"]).count()
+            2
         """
         pass
 
     @abstractmethod
     def count(self) -> int:
-        """Return the number of rows."""
+        """Return the number of rows.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.count()
+            3
+        """
         pass
 
     @abstractmethod
     def collect(self) -> list[tuple[DataTypeValues, ...]]:
-        """Materialize and return all rows as a list of value tuples."""
+        """Materialize and return all rows as a list of value tuples.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.collect()[0]
+            (' x ', 1)
+        """
         pass
 
     @abstractmethod
@@ -307,6 +486,13 @@ class DataFrame(ABC):
 
         Args:
             cols: Single column or list of columns to select.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> list(df.select(cols="b").col_names())
+            ['b']
         """
         pass
 
@@ -317,6 +503,13 @@ class DataFrame(ABC):
         Args:
             cols: Single column or list of columns to strip whitespace
                 from. If ``None``, applies to all string columns.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.strip(cols="a").collect()[0]
+            ('x', 1)
         """
         pass
 
@@ -327,6 +520,13 @@ class DataFrame(ABC):
         Args:
             cols: Single column or list of columns to check. If ``None``,
                 applies to all string columns.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.nullif(cols="a").collect()[1]
+            (None, 2)
         """
         pass
 
@@ -338,12 +538,27 @@ class DataFrame(ABC):
             cols: Single column or list of columns to sort by. If ``None``,
                 apply to all columns.
             desc: If True, sort in descending order. Defaults to False.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> [row[1] for row in df.order_by(cols="b", desc=True).collect()]
+            [2, 2, 1]
         """
         pass
 
     @abstractmethod
     def limit(self, n: int) -> "DataFrame":
-        """Return a new :class:`DataFrame` containing at most ``n`` rows."""
+        """Return a new :class:`DataFrame` containing at most ``n`` rows.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.limit(n=2).count()
+            2
+        """
         pass
 
     @abstractmethod
@@ -353,6 +568,13 @@ class DataFrame(ABC):
         Args:
             cols: Single column or list of columns to check for null
                 values. If ``None``, apply to all columns.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.nullif(cols="a").filter_null(cols="a").count()
+            2
         """
         pass
 
@@ -366,6 +588,14 @@ class DataFrame(ABC):
         Args:
             other: The dataframe to look the rows up in.
             cols: Columns, present in both dataframes, that identify a row.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> done = df.select(cols="b").limit(n=1)
+            >>> df.anti_join(other=done, cols=["b"]).count()
+            2
         """
         pass
 
@@ -378,5 +608,12 @@ class DataFrame(ABC):
 
         Raises:
             ValueError: If the two dataframes do not have the same columns.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"a": [" x ", "", "y"], "b": [1, 2, 2]}))
+            >>> df.union(other=df).count()
+            6
         """
         pass

@@ -71,6 +71,14 @@ class ColRenamer:
         aliases: Lowercase names mapped to the words they stand for, used
             instead of word splitting. A custom value replaces
             :data:`DEFAULT_ALIASES`; pass ``{}`` to turn aliases off.
+
+    Example:
+        >>> ColRenamer().rename_cols(cols=["DOB", "E-Mail", "FirstName", "Client Country"])
+        {'DOB': 'date_of_birth', 'E-Mail': 'email', 'FirstName': 'first_name', 'Client Country': 'client_country'}
+        >>> ColRenamer(case="camel").rename(col="first_name")
+        'firstName'
+        >>> ColRenamer().words(col="createdAt")
+        ('created', 'at')
     """
 
     CaseTypes: ClassVar = Literal[
@@ -131,14 +139,28 @@ class ColRenamer:
         return self._fit(self._usable_words(col))
 
     def _usable_words(self, col: str) -> tuple[str, ...]:
-        """Return the words of ``col``, with ``prefix`` added if it would not be a valid name."""
+        """Return the words of ``col``, with ``prefix`` added if it would not be a valid name.
+
+        Example:
+            >>> ColRenamer()._usable_words(col="phone")
+            ('phone',)
+            >>> ColRenamer()._usable_words(col="2nd_phone")
+            ('col', '2', 'nd', 'phone')
+        """
         words = self._get_words(col)
         if not words or words[0][0].isdigit():
             return (self.prefix, *words)
         return words
 
     def _fit(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` in ``self.case`` and cut the result to ``max_length``."""
+        """Join ``words`` in ``self.case`` and cut the result to ``max_length``.
+
+        Example:
+            >>> ColRenamer(max_length=8)._fit(words=("customer", "name"))
+            'customer'
+            >>> ColRenamer(max_length=8)._fit(words=("customer", "name", "2"))
+            'custom_2'
+        """
         name = self._renamer(words)
         if self.max_length is None or len(name) <= self.max_length:
             return name
@@ -179,6 +201,10 @@ class ColRenamer:
         An alias that maps a name to itself (``guid`` to ``("guid",)``) marks a
         word that word splitting would cut apart, so it is also kept whole
         inside a glued name: ``customeruuid`` gives ``customer``, ``uuid``.
+
+        Example:
+            >>> ColRenamer()._split_around_kept(piece="customeruuid")
+            ('customer', 'uuid')
         """
         kept = [key for key, words in self.aliases.items() if words == (key,)]
         if not kept:
@@ -193,7 +219,14 @@ class ColRenamer:
         return tuple(words)
 
     def _get_words(self, v: str) -> tuple[str, ...]:
-        """Clean ``v`` and split it into words using ``split_words``."""
+        """Clean ``v`` and split it into words using ``split_words``.
+
+        Example:
+            >>> ColRenamer()._get_words(v="Café_FName-2")
+            ('Cafe', 'first', 'name', '2')
+            >>> ColRenamer()._get_words(v="<b>E-Mail</b>")
+            ('email',)
+        """
         v = replace_control_chars(remove_invisible(remove_emoji(strip_html(v))))
         # Decision: fold accents (``Café`` -> ``Cafe``) because word splitting
         # treats a non-ASCII letter as a break and would cut the word in two.
@@ -221,39 +254,84 @@ class ColRenamer:
         return tuple(words)
 
     def _snake_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``snake_case``."""
+        """Join ``words`` as ``snake_case``.
+
+        Example:
+            >>> ColRenamer()._snake_case_renamer(words=("first", "NAME", "id"))
+            'first_name_id'
+        """
         return "_".join(word.lower() for word in words)
 
     def _upper_snake_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``UPPER_SNAKE_CASE``."""
+        """Join ``words`` as ``UPPER_SNAKE_CASE``.
+
+        Example:
+            >>> ColRenamer()._upper_snake_case_renamer(words=("first", "NAME", "id"))
+            'FIRST_NAME_ID'
+        """
         return "_".join(word.upper() for word in words)
 
     def _upper_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``UPPERCASE`` with no separator."""
+        """Join ``words`` as ``UPPERCASE`` with no separator.
+
+        Example:
+            >>> ColRenamer()._upper_case_renamer(words=("first", "NAME", "id"))
+            'FIRSTNAMEID'
+        """
         return "".join(word.upper() for word in words)
 
     def _lower_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``lowercase`` with no separator."""
+        """Join ``words`` as ``lowercase`` with no separator.
+
+        Example:
+            >>> ColRenamer()._lower_case_renamer(words=("first", "NAME", "id"))
+            'firstnameid'
+        """
         return "".join(word.lower() for word in words)
 
     def _pascal_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``PascalCase``."""
+        """Join ``words`` as ``PascalCase``.
+
+        Example:
+            >>> ColRenamer()._pascal_case_renamer(words=("first", "NAME", "id"))
+            'FirstNameId'
+        """
         return "".join(word.capitalize() for word in words)
 
     def _camel_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``camelCase``."""
+        """Join ``words`` as ``camelCase``.
+
+        Example:
+            >>> ColRenamer()._camel_case_renamer(words=("first", "NAME", "id"))
+            'firstNameId'
+        """
         return "".join(
             word.capitalize() if i > 0 else word.lower() for i, word in enumerate(words)
         )
 
     def _kebab_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``kebab-case``."""
+        """Join ``words`` as ``kebab-case``.
+
+        Example:
+            >>> ColRenamer()._kebab_case_renamer(words=("first", "NAME", "id"))
+            'first-name-id'
+        """
         return "-".join(word.lower() for word in words)
 
     def _train_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``Train-Case``."""
+        """Join ``words`` as ``Train-Case``.
+
+        Example:
+            >>> ColRenamer()._train_case_renamer(words=("first", "NAME", "id"))
+            'First-Name-Id'
+        """
         return "-".join(word.capitalize() for word in words)
 
     def _cobol_case_renamer(self, words: tuple[str, ...]) -> str:
-        """Join ``words`` as ``COBOL-CASE``."""
+        """Join ``words`` as ``COBOL-CASE``.
+
+        Example:
+            >>> ColRenamer()._cobol_case_renamer(words=("first", "NAME", "id"))
+            'FIRST-NAME-ID'
+        """
         return "-".join(word.upper() for word in words)

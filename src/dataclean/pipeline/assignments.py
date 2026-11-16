@@ -23,6 +23,16 @@ class Assignment:
         context_columns: Mapping of the cleaner's context role keys to the
             dataframe column names that supply them, as resolved by
             `DependencyResolver`. Empty until dependency resolution runs.
+
+    Example:
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> assignment = Assignment(
+        ...     cleaner=EmailCleaner(),
+        ...     role_columns={"value": "email"},
+        ...     confidence=1.0,
+        ... )
+        >>> assignment.explicit
+        False
     """
 
     cleaner: Cleaner
@@ -40,6 +50,17 @@ class ExecutionPlan:
         waves: Ordered tuple of waves, where each wave is a tuple of
             `Assignment` objects that have no dependencies on one another and
             can be executed in any order (or concurrently) within that wave.
+
+    Example:
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> assignment = Assignment(
+        ...     cleaner=EmailCleaner(),
+        ...     role_columns={"value": "email"},
+        ...     confidence=1.0,
+        ... )
+        >>> plan = ExecutionPlan(waves=((assignment,),))
+        >>> len(plan.waves)
+        1
     """
 
     waves: tuple[tuple[Assignment, ...], ...]

@@ -28,7 +28,17 @@ def _case_word(
     upper_words: frozenset[str],
     upper_last_words: frozenset[str],
 ) -> str:
-    """Title-case one word, given its position in the value."""
+    """Title-case one word, given its position in the value.
+
+    Example:
+        >>> no = frozenset()
+        >>> _case_word(word="mcdonald", index=0, last=False, small_words=no, upper_words=no, upper_last_words=no)
+        'McDonald'
+        >>> _case_word(word="van", index=1, last=False, small_words=frozenset({"van"}), upper_words=no, upper_last_words=no)
+        'van'
+        >>> _case_word(word="iii", index=2, last=True, small_words=no, upper_words=no, upper_last_words=frozenset({"iii"}))
+        'III'
+    """
     lower = word.lower()
     if lower in upper_words:
         return word.upper()
@@ -73,6 +83,14 @@ def title_case(
 
     Returns:
         ``value`` in title case.
+
+    Example:
+        >>> title_case(value="ludwig van beethoven", small_words=frozenset({"van"}))
+        'Ludwig van Beethoven'
+        >>> title_case(value="1st floor 12a")
+        '1st Floor 12A'
+        >>> title_case(value="john smith iii", upper_last_words=frozenset({"iii"}))
+        'John Smith III'
     """
     parts = _SEPARATORS.split(value)
     words = [i for i, part in enumerate(parts) if part not in (" ", "-")]

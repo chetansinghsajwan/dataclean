@@ -39,6 +39,12 @@ def convert_to_case(v: str, case: TextCase) -> str:
 
     Raises:
         ValueError: If ``case`` is not a recognized :class:`TextCase` value.
+
+    Example:
+        >>> convert_to_case(v="user_id", case=TextCase.CAMEL)
+        'userId'
+        >>> convert_to_case(v="userId", case=TextCase.SNAKE)
+        'user_id'
     """
     match case:
         case TextCase.UPPER:
@@ -63,7 +69,12 @@ def convert_to_case(v: str, case: TextCase) -> str:
 
 
 def _split_words(v: str) -> list[str]:
-    """Split ``v`` into words on separators, whitespace, and camelCase boundaries."""
+    """Split ``v`` into words on separators, whitespace, and camelCase boundaries.
+
+    Example:
+        >>> _split_words(v="first_name-lastName")
+        ['first', 'name', 'last', 'Name']
+    """
     # split on non-alphanumeric, and camelCase boundaries
     v = re.sub(r"[_\-\s]+", " ", v)
     v = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", v)
@@ -71,17 +82,32 @@ def _split_words(v: str) -> list[str]:
 
 
 def convert_to_upper_case(v: str) -> str:
-    """Return ``v`` converted to UPPERCASE."""
+    """Return ``v`` converted to UPPERCASE.
+
+    Example:
+        >>> convert_to_upper_case(v="ab")
+        'AB'
+    """
     return v.upper()
 
 
 def convert_to_lower_case(v: str) -> str:
-    """Return ``v`` converted to lowercase."""
+    """Return ``v`` converted to lowercase.
+
+    Example:
+        >>> convert_to_lower_case(v="AB")
+        'ab'
+    """
     return v.lower()
 
 
 def convert_to_camel_case(v: str) -> str:
-    """Return ``v`` converted to camelCase. Returns ``v`` unchanged if it has no words."""
+    """Return ``v`` converted to camelCase. Returns ``v`` unchanged if it has no words.
+
+    Example:
+        >>> convert_to_camel_case(v="first name")
+        'firstName'
+    """
     words = _split_words(v)
     if not words:
         return v
@@ -89,15 +115,30 @@ def convert_to_camel_case(v: str) -> str:
 
 
 def convert_to_pascal_case(v: str) -> str:
-    """Return ``v`` converted to PascalCase."""
+    """Return ``v`` converted to PascalCase.
+
+    Example:
+        >>> convert_to_pascal_case(v="first_name")
+        'FirstName'
+    """
     return "".join(w.capitalize() for w in _split_words(v))
 
 
 def convert_to_snake_case(v: str) -> str:
-    """Return ``v`` converted to snake_case."""
+    """Return ``v`` converted to snake_case.
+
+    Example:
+        >>> convert_to_snake_case(v="FirstName")
+        'first_name'
+    """
     return "_".join(w.lower() for w in _split_words(v))
 
 
 def convert_to_kebab_case(v: str) -> str:
-    """Return ``v`` converted to kebab-case."""
+    """Return ``v`` converted to kebab-case.
+
+    Example:
+        >>> convert_to_kebab_case(v="first_name")
+        'first-name'
+    """
     return "-".join(w.lower() for w in _split_words(v))

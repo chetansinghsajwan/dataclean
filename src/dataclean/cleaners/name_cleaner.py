@@ -67,6 +67,12 @@ def _has_company_suffix(value: str) -> bool:
     does not count unless it has a dot or "&", because those are also common
     surname endings ("Mary Sa") and a wrong company guess would skip casing
     or rewrite a person's name.
+
+    Example:
+        >>> _has_company_suffix(value="Acme Ltd")
+        True
+        >>> _has_company_suffix(value="Mary Sa")
+        False
     """
     base = basename(value)
     if base == value or not value.startswith(base):
@@ -85,6 +91,10 @@ def _standardize_company_suffix(value: str) -> str:
     "Reliance Industries Pvt. Ltd." becomes "Reliance Industries PVT LTD". Only
     called for a value that has a company suffix, so a person named "Wei Co"
     is not changed (see ``_has_company_suffix``).
+
+    Example:
+        >>> _standardize_company_suffix(value="Reliance Industries Pvt. Ltd.")
+        'Reliance Industries PVT LTD'
     """
     words = value.split(" ")
     for i in range(len(words) - 1, 0, -1):
@@ -101,6 +111,12 @@ def _is_acronym(word: str) -> bool:
     Short words and words without a vowel count, since "JOHN" cannot be told
     from "HBOS" but "IBM" and "KPMG" are far more likely acronyms. Only a
     single word is judged this way: "JAN VAN DER BERG" is clearly a person.
+
+    Example:
+        >>> _is_acronym(word="IBM")
+        True
+        >>> _is_acronym(word="JOHN")
+        False
     """
     letters = unicodedata.normalize("NFKD", word).casefold()
     return len(word) <= _MAX_ACRONYM_LETTERS or not any(
@@ -117,6 +133,14 @@ def _fix_case(value: str) -> str:
     A value with mixed case, such as "McDonald", is left alone since the
     writer most likely chose that casing. So is a value that looks like a
     company or like something other than a name.
+
+    Example:
+        >>> _fix_case(value="john smith")
+        'John Smith'
+        >>> _fix_case(value="McDonald")
+        'McDonald'
+        >>> _fix_case(value="IBM")
+        'IBM'
     """
     upper = value == value.upper()
     if value != value.lower() and not upper:
@@ -188,6 +212,12 @@ class NameCleaner(Cleaner):
             is written as ``LTD``.
         fix_case: Whether a value written all lower or all upper case is
             title-cased.
+
+    Example:
+        >>> NameCleaner().clean_row(v="john smith")
+        'John Smith'
+        >>> NameCleaner().clean_row(v="N/A") is None
+        True
     """
 
     null_tokens: tuple[str, ...] = TEXT_NULL_TOKENS

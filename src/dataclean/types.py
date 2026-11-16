@@ -30,6 +30,17 @@ def checked(func):
 
     Returns:
         The same function or class, wrapped with beartype's runtime checks.
+
+    Example:
+        >>> @checked
+        ... def double(n: int) -> int:
+        ...     return n * 2
+        >>> double(n=2)
+        4
+        >>> double(n="2")
+        Traceback (most recent call last):
+            ...
+        beartype.roar.BeartypeCallHintParamViolation: ...
     """
     return beartype(func)
 
@@ -48,5 +59,12 @@ def dev_checked(func):
     Returns:
         The beartype-wrapped function/class in dev mode, or the original
         object unchanged otherwise.
+
+    Example:
+        >>> @dev_checked
+        ... def double(n: int) -> int:
+        ...     return n * 2
+        >>> double(n=2)
+        4
     """
     return beartype(func) if _DEV_MODE else func

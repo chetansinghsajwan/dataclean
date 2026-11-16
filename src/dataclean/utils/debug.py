@@ -22,6 +22,15 @@ def _log_args(logger: Logger, level: int = logging.DEBUG, **kwargs: Any) -> None
     Raises:
         ValueError: If ``level`` does not correspond to a known logging
             level name.
+
+    Example:
+        >>> import logging, sys
+        >>> logger = logging.getLogger("demo")
+        >>> logger.addHandler(logging.StreamHandler(sys.stdout))
+        >>> logger.setLevel(logging.DEBUG)
+        >>> _log_args(logger=logger, rows=3)  # doctest: +NORMALIZE_WHITESPACE
+        Arguments:
+            rows: 3
     """
 
     if not logger.isEnabledFor(level):

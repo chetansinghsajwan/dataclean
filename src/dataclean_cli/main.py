@@ -17,7 +17,14 @@ def _callback() -> None:
 
 
 def parse_mapping(value: str) -> tuple[str, str]:
-    """Split a ``KEY=VALUE`` option into its two parts, rejecting values without ``=``."""
+    """Split a ``KEY=VALUE`` option into its two parts, rejecting values without ``=``.
+
+    Example:
+        >>> parse_mapping(value="email=EmailCleaner")
+        ('email', 'EmailCleaner')
+        >>> parse_mapping(value="a=b=c")
+        ('a', 'b=c')
+    """
     try:
         key, value = value.split("=", 1)
     except ValueError as e:

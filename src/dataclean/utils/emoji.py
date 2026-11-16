@@ -28,7 +28,7 @@ _EMOJI = re.compile(
 
 
 def remove_emoji(value: str) -> str:
-    """Remove every emoji from ``value``, leaving the rest as it was.
+    r"""Remove every emoji from ``value``, leaving the rest as it was.
 
     Decision: the zero-width joiner is removed only inside an emoji sequence.
     Indic and Persian scripts need it between letters, so a stray one is kept.
@@ -40,5 +40,11 @@ def remove_emoji(value: str) -> str:
 
     Returns:
         ``value`` without emoji, skin tone modifiers, flags and keycaps.
+
+    Example:
+        >>> remove_emoji(value="Thanks \U0001f44d!")
+        'Thanks !'
+        >>> remove_emoji(value="Room 1\ufe0f\u20e3 \u00a9")
+        'Room  \xa9'
     """
     return _EMOJI.sub("", value)

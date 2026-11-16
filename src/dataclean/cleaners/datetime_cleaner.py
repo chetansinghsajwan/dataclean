@@ -46,6 +46,14 @@ class DateTimeCleaner(Cleaner):
             None.
         min_date: Dates before this become None. None keeps every date.
         max_date: Dates after this become None. None keeps every date.
+
+    Example:
+        >>> DateTimeCleaner().clean_row(v="03/04/2024")
+        '2024-04-03'
+        >>> DateTimeCleaner(day_first=False).clean_row(v="03/04/2024")
+        '2024-03-04'
+        >>> DateTimeCleaner().clean_row(v="not a date") is None
+        True
     """
 
     class Format(StrEnum):
@@ -96,7 +104,14 @@ class DateTimeCleaner(Cleaner):
 
     @staticmethod
     def _parse_offset(token: str) -> tzinfo:
-        """Turn `Z`, `UTC`, `+05:30` or `+0530` into a fixed-offset timezone."""
+        """Turn `Z`, `UTC`, `+05:30` or `+0530` into a fixed-offset timezone.
+
+        Example:
+            >>> DateTimeCleaner._parse_offset(token="+05:30").utcoffset(None)
+            datetime.timedelta(seconds=19800)
+            >>> DateTimeCleaner._parse_offset(token="Z").utcoffset(None)
+            datetime.timedelta(0)
+        """
         if token[0] not in "+-":
             return UTC
         sign = -1 if token[0] == "-" else 1
@@ -105,7 +120,18 @@ class DateTimeCleaner(Cleaner):
         return timezone(sign * delta)
 
     def _parse_date(self, text: str) -> date | None:
-        """Read the date part of a value, or return None if it is not a date."""
+        """Read the date part of a value, or return None if it is not a date.
+
+        Example:
+            >>> DateTimeCleaner()._parse_date(text="08/04/2003")
+            datetime.date(2003, 4, 8)
+            >>> DateTimeCleaner(day_first=False)._parse_date(text="08/04/2003")
+            datetime.date(2003, 8, 4)
+            >>> DateTimeCleaner()._parse_date(text="8 April 2003")
+            datetime.date(2003, 4, 8)
+            >>> DateTimeCleaner()._parse_date(text="hello") is None
+            True
+        """
         text = " ".join(text.replace(",", " ").split())
         try:
             if self._COMPACT_DATE_RE.fullmatch(text):
@@ -129,7 +155,16 @@ class DateTimeCleaner(Cleaner):
         return None
 
     def _date_allowed(self, day: date) -> bool:
-        """Apply the placeholder and range rules to a parsed date."""
+        """Apply the placeholder and range rules to a parsed date.
+
+        Example:
+            >>> DateTimeCleaner()._date_allowed(day=date(1900, 1, 1))
+            False
+            >>> DateTimeCleaner(min_date=date(2000, 1, 1))._date_allowed(day=date(1999, 12, 31))
+            False
+            >>> DateTimeCleaner()._date_allowed(day=date(2003, 4, 8))
+            True
+        """
         if self.null_placeholder_dates and day in self._PLACEHOLDER_DATES:
             return False
         if self.min_date is not None and day < self.min_date:
@@ -199,7 +234,20 @@ class DateTimeCleaner(Cleaner):
         return self._render(moment, clock)
 
     def _render(self, value: date | datetime | None, clock: time | None) -> str | None:
-        """Write a parsed value in ``out_format``, or None if it cannot be shown."""
+        """Write a parsed value in ``out_format``, or None if it cannot be shown.
+
+        Example:
+            >>> DateTimeCleaner()._render(value=date(2003, 4, 8), clock=None)
+            '2003-04-08'
+            >>> DateTimeCleaner(out_format=DateTimeCleaner.Format.INDIAN_DATE)._render(
+            ...     value=date(2003, 4, 8), clock=None
+            ... )
+            '08-04-2003'
+            >>> DateTimeCleaner(out_format=DateTimeCleaner.Format.ISO_DATE)._render(
+            ...     value=None, clock=None
+            ... ) is None
+            True
+        """
         match self.out_format:
             case DateTimeCleaner.Format.AUTO:
                 if value is None:

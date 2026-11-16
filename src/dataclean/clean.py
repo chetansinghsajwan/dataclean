@@ -226,7 +226,9 @@ def clean(
         >>> import pandas as pd
         >>> from dataclean import clean
         >>> df = pd.DataFrame({"email": ["john.doe@example.com"]})
-        >>> cleaned = clean(df)
+        >>> cleaned = clean(df=df)
+        >>> cleaned.df["email"].tolist()
+        ['john.doe@example.com']
     """
 
     if config.auto_load_plugins and config.plugin_loader is not None:

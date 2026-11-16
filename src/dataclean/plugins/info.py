@@ -28,6 +28,14 @@ class PluginInfo:
             plugin provides.
         presets: :class:`~dataclean.preset.Preset` instances this plugin
             provides.
+
+    Example:
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> info = PluginInfo(name="my-plugin", cleaner_types={EmailCleaner})
+        >>> info.name
+        'my-plugin'
+        >>> info.catalog_types
+        set()
     """
 
     name: str

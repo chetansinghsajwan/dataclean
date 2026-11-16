@@ -22,6 +22,14 @@ def looks_like_id_name(words: tuple[str, ...]) -> bool:
 
     Returns:
         True when the name ends in an id word such as ``id`` or ``code``.
+
+    Example:
+        >>> looks_like_id_name(words=("contact", "id"))
+        True
+        >>> looks_like_id_name(words=("contact", "type", "id", "2"))
+        True
+        >>> looks_like_id_name(words=("first", "name"))
+        False
     """
     while words and words[-1].isdigit():
         words = words[:-1]

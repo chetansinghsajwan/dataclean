@@ -69,6 +69,12 @@ class UrlCleaner(Cleaner):
     Attributes:
         out_format: ``FULL`` renders the whole URL, ``DOMAIN`` only its host.
         default_scheme: The scheme added to a value that has none.
+
+    Example:
+        >>> UrlCleaner().clean_row(v="example.com/a")
+        'https://example.com/a'
+        >>> UrlCleaner().clean_row(v="HTTP://Example.COM")
+        'http://example.com'
     """
 
     class Format(StrEnum):
@@ -135,7 +141,14 @@ class UrlCleaner(Cleaner):
     # Private helper methods
 
     def _clean_url(self, value: str) -> str | None:
-        """Normalize one URL candidate; None if it is not a valid web URL."""
+        """Normalize one URL candidate; None if it is not a valid web URL.
+
+        Example:
+            >>> UrlCleaner()._clean_url(value="Example.COM/Path?q=1")
+            'https://example.com/Path?q=1'
+            >>> UrlCleaner()._clean_url(value="javascript:alert(1)") is None
+            True
+        """
         if not value or any(char.isspace() or not char.isprintable() for char in value):
             return None
 
@@ -173,7 +186,14 @@ class UrlCleaner(Cleaner):
         return f"{scheme}://{netloc}{path}{query}{fragment}"
 
     def _clean_host(self, hostname: str | None) -> str | None:
-        """Return the lowercased host if it is a domain name or IP, else None."""
+        """Return the lowercased host if it is a domain name or IP, else None.
+
+        Example:
+            >>> UrlCleaner()._clean_host(hostname="WWW.Example.com.")
+            'www.example.com'
+            >>> UrlCleaner()._clean_host(hostname="localhost") is None
+            True
+        """
         if not hostname:
             return None
         host = hostname.lower().rstrip(".")

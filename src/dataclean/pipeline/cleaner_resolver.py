@@ -25,6 +25,15 @@ class Resolver:
         words_fn: Splits a column name into the lowercase words that cleaners
             match on. It is the same whether or not columns are renamed, so
             matching does not depend on the rename settings.
+
+    Example:
+        >>> import pandas as pd
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> from dataclean_pandas import PandasDataFrame
+        >>> df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"], "id": ["1"]}))
+        >>> resolver = Resolver(cleaners=(EmailCleaner(),))
+        >>> [a.role_columns for a in resolver.resolve(df=df, columns={"email", "id"})]
+        [{'value': 'email'}]
     """
 
     cleaners: tuple[Cleaner, ...]
@@ -59,6 +68,18 @@ class Resolver:
         Returns:
             Tuple of `Assignment` objects, one per column (or column group)
             claimed by a cleaner.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"id": ["1"]}))
+            >>> resolver = Resolver(cleaners=())
+            >>> assignments = resolver.resolve(
+            ...     df=df, columns={"id"}, explicit_mapping={"id": EmailCleaner()}
+            ... )
+            >>> assignments[0].explicit
+            True
         """
         explicit_mapping = explicit_mapping or {}
         unclaimed = set(columns)
@@ -130,6 +151,17 @@ class Resolver:
         Returns:
             Tuple of `Assignment` objects, one per column that scored at
             least 0.5 against `cleaner`.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"]}))
+            >>> found = Resolver(cleaners=())._resolve_primary_cleaner(
+            ...     df=df, columns={"email"}, cleaner=EmailCleaner()
+            ... )
+            >>> [a.role_columns for a in found]
+            [{'value': 'email'}]
         """
         assignments: list[Assignment] = []
         for column in sorted(columns):
@@ -164,6 +196,17 @@ class Resolver:
         Returns:
             An `Assignment` with one column per matched role, or None if a
             required role could not be matched or no role was filled at all.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean.cleaners import AddressCleaner
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"town": ["Leeds"]}))
+            >>> found = Resolver(cleaners=())._resolve_multi_role_cleaner(
+            ...     df=df, columns={"town"}, cleaner=AddressCleaner()
+            ... )
+            >>> found.role_columns
+            {'town': 'town'}
         """
         role_columns: dict[str, str] = {}
         scores: list[float] = []
@@ -202,6 +245,17 @@ class Resolver:
         Returns:
             A tuple of `(best_column, best_score)`. `best_column` is None (with
             score 0.0) if `columns` is empty or every candidate scored 0.0.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"]}))
+            >>> cleaner = EmailCleaner()
+            >>> Resolver(cleaners=())._best_match(
+            ...     df=df, columns={"email"}, role=cleaner.inputs.cols[0], cleaner=cleaner
+            ... )
+            ('email', 1.0)
         """
         best_column: str | None = None
         best_score = 0.0
@@ -231,6 +285,17 @@ class Resolver:
         Returns:
             A confidence score in the range 0.0-1.0. Returns 0.0 if scoring
             the cleaner raises `AttributeError`, `TypeError`, or `ValueError`.
+
+        Example:
+            >>> import pandas as pd
+            >>> from dataclean.cleaners import EmailCleaner
+            >>> from dataclean_pandas import PandasDataFrame
+            >>> df = PandasDataFrame(df=pd.DataFrame({"email": ["a@b.com"]}))
+            >>> cleaner = EmailCleaner()
+            >>> Resolver(cleaners=())._score(
+            ...     df=df, column="email", role=cleaner.inputs.cols[0], cleaner=cleaner
+            ... )
+            1.0
         """
         words = self.words_fn(column)
         try:

@@ -15,6 +15,14 @@ def file_extension(path: str) -> str:
     A trailing compression suffix is skipped, so ``"a.csv.gz"`` gives
     ``".csv"``; dotted names such as ``"report.2024.csv"`` give ``".csv"``.
     Returns ``""`` when the path has no extension.
+
+    Example:
+        >>> file_extension(path="a.csv.gz")
+        '.csv'
+        >>> file_extension(path="report.2024.CSV")
+        '.csv'
+        >>> file_extension(path="README")
+        ''
     """
     suffixes = [suffix.lower() for suffix in PurePath(path).suffixes]
     if len(suffixes) > 1 and suffixes[-1] in _COMPRESSION_SUFFIXES:
@@ -48,6 +56,14 @@ def map_path(path: str, to: str, sep: str) -> str:
 
     Returns:
         The output path with wildcards filled in from ``path``.
+
+    Example:
+        >>> map_path(path="raw/a.csv", to="clean/*", sep="/")
+        'clean/a.csv'
+        >>> map_path(path="raw/2024/a.csv", to="clean/*", sep="/")
+        'clean/2024/a.csv'
+        >>> map_path(path="raw/a.csv", to="out/all.csv", sep="/")
+        'out/all.csv'
     """
     if "*" not in to:
         return to
@@ -99,6 +115,12 @@ def map_paths(paths: Iterable[str], to: str) -> dict[str, str]:
 
     Returns:
         Mapping of each input path to its mapped output path.
+
+    Example:
+        >>> map_paths(paths=["raw/a.csv", "raw/b.csv"], to="clean/*")
+        {'raw/a.csv': 'clean/a.csv', 'raw/b.csv': 'clean/b.csv'}
+        >>> map_paths(paths=["db.s.t1"], to="db.out.*")
+        {'db.s.t1': 'db.out.t1'}
     """
     if "/" in to:
         sep = "/"

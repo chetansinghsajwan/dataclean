@@ -33,6 +33,22 @@ class DependencyResolver:
         entity_extractor: Used to disambiguate between multiple candidate
             producers for the same role by comparing entity tokens in their
             column names (e.g. "client_phone" vs "manager_phone").
+
+    Example:
+        >>> from dataclean.cleaners import EmailCleaner
+        >>> from dataclean.utils import split_words
+        >>> from .assignments import Assignment
+        >>> resolver = DependencyResolver(
+        ...     entity_extractor=EntityExtractor(words_fn=split_words)
+        ... )
+        >>> assignment = Assignment(
+        ...     cleaner=EmailCleaner(),
+        ...     role_columns={"value": "email"},
+        ...     confidence=1.0,
+        ... )
+        >>> waves = resolver.resolve(assignments=[assignment])
+        >>> len(waves), len(waves[0])
+        (1, 1)
     """
 
     entity_extractor: EntityExtractor

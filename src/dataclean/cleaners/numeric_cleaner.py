@@ -49,6 +49,14 @@ class NumericCleaner(Cleaner):
             "k"/"m"/"b"/"t" as a metric/financial scale suffix (thousand/
             million/billion/trillion) and multiply accordingly. If False, a
             value with such a suffix is not a number and gives None.
+
+    Example:
+        >>> NumericCleaner().clean_row(v="1,234.50")
+        '1234.5'
+        >>> NumericCleaner().clean_row(v="2.5K")
+        '2500.0'
+        >>> NumericCleaner().clean_row(v="abc") is None
+        True
     """
 
     class Format(StrEnum):
@@ -177,7 +185,18 @@ class NumericCleaner(Cleaner):
         return None
 
     def _parse(self, v: str) -> Decimal | None:
-        """Read ``v`` as an exact decimal, or None if it is not a number."""
+        """Read ``v`` as an exact decimal, or None if it is not a number.
+
+        Example:
+            >>> NumericCleaner()._parse(v="$1,234.50")
+            Decimal('1234.50')
+            >>> NumericCleaner()._parse(v="(1.234,5)")
+            Decimal('-1234.5')
+            >>> NumericCleaner()._parse(v="2.5k")
+            Decimal('2500.0')
+            >>> NumericCleaner()._parse(v="abc") is None
+            True
+        """
         text = self._to_ascii_digits(v).lower()
         text = self._CURRENCY_RE.sub("", text).strip()
         if text.endswith("%"):
@@ -214,7 +233,12 @@ class NumericCleaner(Cleaner):
 
     @staticmethod
     def _to_ascii_digits(v: str) -> str:
-        """Fold full-width and other-script digits and separators to ASCII."""
+        """Fold full-width and other-script digits and separators to ASCII.
+
+        Example:
+            >>> NumericCleaner._to_ascii_digits(v="١٢٣")
+            '123'
+        """
         v = unicodedata.normalize("NFKC", v)
         v = v.replace("٫", ".").replace("٬", ",")
         return "".join(
@@ -229,6 +253,14 @@ class NumericCleaner(Cleaner):
         lone "," is a decimal unless exactly 3 digits follow it. A lone "." is
         a decimal unless it is a valid thousands separator used several times;
         repeated dots that are not thousands are a typo for one decimal point.
+
+        Example:
+            >>> NumericCleaner._plain_mantissa(mantissa="1.234,56")
+            '1234.56'
+            >>> NumericCleaner._plain_mantissa(mantissa="1,234")
+            '1234'
+            >>> NumericCleaner._plain_mantissa(mantissa="1,5")
+            '1.5'
         """
         mantissa = mantissa.strip()
         last_dot, last_comma = mantissa.rfind("."), mantissa.rfind(",")
@@ -267,6 +299,12 @@ class NumericCleaner(Cleaner):
 
         Accepts groups of 3 (``1,234,567``) and the Indian style
         (``12,34,567``).
+
+        Example:
+            >>> NumericCleaner._thousands_digits(text="12,34,567")
+            '1234567'
+            >>> NumericCleaner._thousands_digits(text="1,23,4") is None
+            True
         """
         text = text.strip()
         marks = {c for c in text if not c.isdigit()}
@@ -351,6 +389,12 @@ class NumericCleaner(Cleaner):
 
         Identifiers have leading zeros, are long digit strings, or are whole
         numbers that are almost all different.
+
+        Example:
+            >>> NumericCleaner._looks_like_id_values(samples=["007", "012"])
+            True
+            >>> NumericCleaner._looks_like_id_values(samples=["1.5", "20"])
+            False
         """
         if any(re.fullmatch(r"0\d+", s) for s in samples):
             return True

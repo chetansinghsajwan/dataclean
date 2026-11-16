@@ -12,10 +12,22 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 def remove_invisible(text: str) -> str:
-    """Remove zero-width spaces, byte order marks, word joiners and direction marks."""
+    r"""Remove zero-width spaces, byte order marks, word joiners and direction marks.
+
+    Example:
+        >>> remove_invisible(text="a\u200bb\ufeffc")
+        'abc'
+    """
     return _INVISIBLE.sub("", text)
 
 
 def replace_control_chars(text: str, replacement: str = " ") -> str:
-    """Replace control characters, such as tabs and line breaks, with ``replacement``."""
+    r"""Replace control characters, such as tabs and line breaks, with ``replacement``.
+
+    Example:
+        >>> replace_control_chars(text="tab\there\nnow")
+        'tab here now'
+        >>> replace_control_chars(text="a\tb", replacement="")
+        'ab'
+    """
     return _CONTROL.sub(replacement, text)

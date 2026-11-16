@@ -55,6 +55,12 @@ def _title_case(value: str) -> str:
     the writer most likely chose that casing. So is a value that does not look
     like a place name. Decision: only uniform case is changed, since mixed case
     is usually deliberate and a guess would damage names.
+
+    Example:
+        >>> _title_case(value="stoke-on-trent")
+        'Stoke-on-Trent'
+        >>> _title_case(value="McDonald Heights")
+        'McDonald Heights'
     """
     if value != value.lower() and value != value.upper():
         return value
@@ -91,6 +97,15 @@ class AddressCleaner(Cleaner):
 
     Country columns are not part of this cleaner. ``CountryCleaner`` owns
     every country column, including the country of an address.
+
+    Example:
+        >>> AddressCleaner().clean_row(
+        ...     address_line1="12 baker street",
+        ...     town="LONDON",
+        ...     county="greater london",
+        ...     postcode="nw16xe",
+        ... )
+        ('Greater London', 'NW1 6XE', '12 Baker Street', 'Baker Street', '12', 'London', None, None)
     """
 
     _given: frozenset[str] | None = None
@@ -108,7 +123,13 @@ class AddressCleaner(Cleaner):
         role_columns: Mapping[str, str],
         role_words: Mapping[str, tuple[str, ...]],
     ) -> Cleaner:
-        """Return a copy that writes only the outputs whose input role has a column."""
+        """Return a copy that writes only the outputs whose input role has a column.
+
+        Example:
+            >>> fitted = AddressCleaner(_given=frozenset({"town"}))
+            >>> fitted.clean_row(town="leeds")
+            'Leeds'
+        """
         return replace(self, _given=frozenset(role_columns))
 
     @override
@@ -116,6 +137,10 @@ class AddressCleaner(Cleaner):
         """Return the output schema: state, postcode, lines, street, house number and town.
 
         After ``fit``, only the outputs whose input role was given a column.
+
+        Example:
+            >>> [col.name for col in AddressCleaner(_given=frozenset({"town"})).outputs.cols]
+            ['town']
         """
         every = self._all_outputs()
         if self._given is None:
@@ -130,7 +155,12 @@ class AddressCleaner(Cleaner):
 
     @staticmethod
     def _all_outputs() -> Cleaner.OutputSchema:
-        """Return every output column, in the order ``clean_row`` returns them."""
+        """Return every output column, in the order ``clean_row`` returns them.
+
+        Example:
+            >>> [col.name for col in AddressCleaner._all_outputs().cols][:3]
+            ['state', 'postcode', 'address_line']
+        """
         return Cleaner.OutputSchema(
             cols=(
                 Cleaner.OutputSchema.Column(name="state", roles=("state",)),
@@ -152,7 +182,12 @@ class AddressCleaner(Cleaner):
 
     @override
     def _inputs(self) -> Cleaner.InputSchema:
-        """Return the input schema for the address line, town, county and postcode columns."""
+        """Return the input schema for the address line, town, county and postcode columns.
+
+        Example:
+            >>> [col.key for col in AddressCleaner().inputs.cols][:4]
+            ['address_line1', 'address_line2', 'address_line3', 'town']
+        """
         return Cleaner.InputSchema(
             cols=(
                 Cleaner.InputSchema.Column(
@@ -229,6 +264,12 @@ class AddressCleaner(Cleaner):
             town, address_line2, address_line3)`` with each component
             cleaned, using ``None`` where the corresponding input was missing
             or could not be parsed.
+
+        Example:
+            >>> AddressCleaner().clean_row(address_line1="Baker Street", town="n/a")
+            (None, None, 'Baker Street', 'Baker Street', None, None, None, None)
+            >>> AddressCleaner().clean_row(postcode="k1a0b1", country="Canada")[1]
+            'K1A 0B1'
         """
         address_line = self._clean_address_line(address_line1)
         street, house_no = self._extract_street_and_number(address_line)
@@ -265,6 +306,14 @@ class AddressCleaner(Cleaner):
         word of up to three letters, such as "CA" or "NSW", is a code and is
         kept, since title case would turn it into "Ca". A town gets no such
         rule, because a short upper-case town ("ELY") is more likely a name.
+
+        Example:
+            >>> AddressCleaner()._clean_place(value="NEW YORK")
+            'New York'
+            >>> AddressCleaner()._clean_place(value="CA", region=True)
+            'CA'
+            >>> AddressCleaner()._clean_place(value="n/a") is None
+            True
         """
         if not value:
             return None
@@ -284,6 +333,12 @@ class AddressCleaner(Cleaner):
 
         A placeholder such as ``null`` or ``n/a``, a value with no letter or
         digit and junk such as code, a link or a path give None.
+
+        Example:
+            >>> AddressCleaner()._clean_address_line(value="10 DOWNING STREET")
+            '10 Downing Street'
+            >>> AddressCleaner()._clean_address_line(value="n/a") is None
+            True
         """
         if not value:
             return None
@@ -297,7 +352,12 @@ class AddressCleaner(Cleaner):
         return _title_case(cleaned)
 
     def _alpha2(self, country: str | None) -> str | None:
-        """Return the ISO alpha-2 code of ``country``, or None if it is unknown."""
+        """Return the ISO alpha-2 code of ``country``, or None if it is unknown.
+
+        Example:
+            >>> AddressCleaner()._alpha2(country="India")
+            'IN'
+        """
         if country is None or not country.strip():
             return None
         return self._country_cleaner.clean_row(country.strip())
@@ -315,6 +375,14 @@ class AddressCleaner(Cleaner):
         the United States. A postcode that does not fit its country's pattern
         is kept as cleaned. Returns None if nothing with a letter or digit is
         left, as with "???".
+
+        Example:
+            >>> AddressCleaner()._clean_postcode(value="sw1a1aa")
+            'SW1A 1AA'
+            >>> AddressCleaner()._clean_postcode(value="k1a0b1", country="Canada")
+            'K1A 0B1'
+            >>> AddressCleaner()._clean_postcode(value="???") is None
+            True
         """
         if not value:
             return None
@@ -340,6 +408,12 @@ class AddressCleaner(Cleaner):
         street name. Otherwise the whole address line is returned as the
         street with no house number. Returns ``(None, None)`` if
         address_line is empty.
+
+        Example:
+            >>> AddressCleaner()._extract_street_and_number(address_line="12 Baker Street")
+            ('Baker Street', '12')
+            >>> AddressCleaner()._extract_street_and_number(address_line="Baker Street")
+            ('Baker Street', None)
         """
         if not address_line:
             return None, None
