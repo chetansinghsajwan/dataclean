@@ -191,6 +191,7 @@ def _resolve_column_cleaners(
     }
 
 
+@checked
 def clean(
     df,
     auto_detect: bool = True,

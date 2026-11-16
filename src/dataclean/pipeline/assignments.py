@@ -42,6 +42,7 @@ class Assignment:
     explicit: bool = False
 
 
+@checked
 @dataclass
 class ExecutionPlan:
     """Topologically sorted execution plan with independent execution waves.

@@ -5,6 +5,8 @@ import os
 import re
 from collections.abc import Iterable
 
+from dataclean.types import checked
+
 REGEX_PREFIX = "re:"
 
 # Characters that start a glob wildcard.
@@ -26,6 +28,7 @@ def is_regex(pattern: str) -> bool:
     return pattern.startswith(REGEX_PREFIX)
 
 
+@checked
 def compile_regex(pattern: str) -> re.Pattern[str]:
     """Compile the regex of a ``re:`` pattern.
 
@@ -58,6 +61,7 @@ def has_glob(pattern: str) -> bool:
     return any(char in _GLOB_CHARS for char in pattern)
 
 
+@checked
 def expand_local_paths(patterns: Iterable[str]) -> set[str]:
     """Expand path patterns against the local file system.
 
