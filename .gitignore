@@ -229,3 +229,5 @@ __marimo__/
 .claude/worktrees/
 
 .tmp/
+
+.agents-local/

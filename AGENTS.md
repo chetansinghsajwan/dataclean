@@ -111,3 +111,11 @@ side effect.
   configurations unless explicitly instructed.
 - **Lockfiles:** Never manually edit `uv.lock`. Always let `uv` handle lockfile
   updates through standard CLI commands.
+
+## 5. Local Agent Context
+
+- **Local-only context:** If the `.agents-local/` directory exists in the
+  repository root, read the files in it before starting work and follow them.
+  The directory is git-ignored and holds private, project-specific notes for
+  this machine only. Never commit it, and never copy its contents into tracked
+  files.
