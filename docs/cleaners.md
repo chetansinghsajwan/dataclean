@@ -31,7 +31,9 @@ components out. No configuration options beyond the base `tags`/`inplace`.
   `county` and `postcode`, all optional. A group forms from any one matching
   column, and a row is cleaned even when its first line is empty.
 - **Outputs**: `state`, `postcode`, `address_line`, `street`, `house_no`,
-  `town`, `address_line2`, `address_line3`.
+  `town`, `address_line2`, `address_line3`. All but `street` and `house_no`
+  overwrite their input column in place (`state` writes `county`); those two
+  are new columns named `<address_line1 column>_street` and `_house_no`.
 - **Behavior**: removes HTML tags (and `script`/`style` content) and emoji from every
   part; nulls a placeholder (`null`, `none`, `undefined`, `n/a`, `-`) in a
   line, town or county; nulls junk in a line, town or county (a value with no
@@ -152,6 +154,11 @@ CountryCleaner(in_format=CountryCleaner.Format.NAME_FUZZY).clean_row(
   `ISO_DATETIME`. When a column mixes only dates and times, its name decides:
   a `time` name without `date` means time, anything else means date. A column
   never mixes layouts.
+  `default_timezone` (default `UTC`) and `drop_timezone` (default `True`): a
+  value with an offset is converted to `default_timezone` and then written
+  without it, so a datetime column never mixes values with and without an
+  offset. A value with no offset is taken to be in `default_timezone`. Set
+  `drop_timezone=False` to write the offset on every datetime value.
 - **Output**: single STR column.
 - **Auto-detection**: matches by column name, but never a column that already
   has a date, datetime or time type — there is nothing to parse, and cleaning
@@ -316,6 +323,10 @@ the same columns, so every rule leaves companies alone.
        [`cleanco`](https://pypi.org/project/cleanco/); one shorter than three
        letters such as `Sa` or `Co` does not count unless it has a dot or `&`,
        since it is also a surname ending.
+       The suffix is always upper case, even when the rest of the name is not
+       (`Tata Consultancy Services Ltd` becomes `Tata Consultancy Services LTD`),
+       and the rest of the name keeps its own casing, so `INFOSYS LIMITED` and
+       `Infosys Limited` give `INFOSYS LTD` and `Infosys LTD`.
     4. Title-cases a value written all lower or all upper case (`john`, `JOHN`
        become `John`), with `Mc` names, lower-case particles (`van`, `de`,
        `bin`) and `II`/`III`/`IV` at the end handled. Mixed case such as

@@ -40,9 +40,12 @@ class DateTimeCleaner(Cleaner):
             Values are never guessed in both orders.
         default_timezone: IANA timezone name. A value with an offset or `Z` is
             converted to this timezone. A value without one is taken to be in
-            this timezone. `ISO_DATETIME` always writes the offset, so a
-            column never mixes values with and without one; dates and times
-            alone carry none.
+            this timezone.
+        drop_timezone: If True (the default), the offset is not written, so
+            every datetime is the wall time in `default_timezone` and a column
+            never mixes values with and without an offset. If False,
+            `ISO_DATETIME` writes the offset on every value. Dates and times
+            alone never carry one.
         null_placeholder_dates: If True, dates databases use for "no date"
             (`0001-01-01`, `1900-01-01`, `2099-12-31`, `9999-12-31`) become
             None.
@@ -70,6 +73,7 @@ class DateTimeCleaner(Cleaner):
     out_format: Format = Format.AUTO
     day_first: bool = True
     default_timezone: str = "UTC"
+    drop_timezone: bool = True
     null_placeholder_dates: bool = True
     min_date: date | None = None
     max_date: date | None = None
@@ -233,6 +237,8 @@ class DateTimeCleaner(Cleaner):
                 moment = moment.astimezone(self._tz)
             except (OverflowError, ValueError):
                 return None
+        if self.drop_timezone:
+            moment = moment.replace(tzinfo=None)
         return self._render(moment, clock)
 
     def _render(self, value: date | datetime | None, clock: time | None) -> str | None:
@@ -263,7 +269,7 @@ class DateTimeCleaner(Cleaner):
                     return None
                 if not isinstance(value, datetime):
                     value = datetime.combine(value, time())
-                if value.tzinfo is None:
+                if value.tzinfo is None and not self.drop_timezone:
                     value = value.replace(tzinfo=self._tz)
                 return value.isoformat()
 

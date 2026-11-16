@@ -63,7 +63,7 @@ def test_datetime_cleaner_confidence(col_name, expected_confidence):
         (
             "2026-06-19 22:45:00",
             DateTimeCleaner.Format.ISO_DATETIME,
-            "2026-06-19T22:45:00+00:00",
+            "2026-06-19T22:45:00",
         ),
         ("2026-06-19T22:45:00", DateTimeCleaner.Format.ISO_DATE, "2026-06-19"),
         ("2026-06-19 22:45:00", DateTimeCleaner.Format.ISO_TIME, "22:45:00"),
@@ -73,7 +73,7 @@ def test_datetime_cleaner_confidence(col_name, expected_confidence):
         (
             "2026-06-19",
             DateTimeCleaner.Format.ISO_DATETIME,
-            "2026-06-19T00:00:00+00:00",
+            "2026-06-19T00:00:00",
         ),
         # --- Pure Time Fields Handling ---
         ("22:45:00", DateTimeCleaner.Format.ISO_TIME, "22:45:00"),
@@ -213,20 +213,17 @@ def test_datetime_converts_offsets_to_the_default_timezone():
     """If a value says what time zone it is in, we convert it into our default one so
     a column is consistent. Values without a zone are assumed to already be in it,
     and the date moves if the conversion crosses midnight."""
-    assert (
-        DateTimeCleaner().clean_row("2020-01-15T10:30:00Z")
-        == "2020-01-15T10:30:00+00:00"
-    )
+    assert DateTimeCleaner().clean_row("2020-01-15T10:30:00Z") == "2020-01-15T10:30:00"
     assert (
         DateTimeCleaner().clean_row("2020-01-15T10:30:00+05:30")
-        == "2020-01-15T05:00:00+00:00"
+        == "2020-01-15T05:00:00"
     )
     india = DateTimeCleaner(default_timezone="Asia/Kolkata")
-    assert india.clean_row("2020-01-15T10:30:00Z") == "2020-01-15T16:00:00+05:30"
+    assert india.clean_row("2020-01-15T10:30:00Z") == "2020-01-15T16:00:00"
     # No offset: taken to be in the default timezone and left as written.
     assert india.clean_row("2020-01-15 10:30:00") == "2020-01-15T10:30:00"
     # The date changes when the conversion crosses midnight.
-    assert india.clean_row("2020-01-15T20:00:00Z") == "2020-01-16T01:30:00+05:30"
+    assert india.clean_row("2020-01-15T20:00:00Z") == "2020-01-16T01:30:00"
     assert (
         DateTimeCleaner(out_format=DateTimeCleaner.Format.ISO_DATE).clean_row(
             "2020-01-15T20:00:00-05:00"
@@ -314,9 +311,9 @@ def test_pipeline_does_not_turn_temporal_columns_into_strings():
             "d",
             ["2026-06-19", "19/06/2026 22:45", "22:45"],
             [
-                "2026-06-19T00:00:00+00:00",
-                "2026-06-19T22:45:00+00:00",
-                "0001-01-01T22:45:00+00:00",
+                "2026-06-19T00:00:00",
+                "2026-06-19T22:45:00",
+                "0001-01-01T22:45:00",
             ],
         ),
         ("d", ["19 Jun 2026", "2026-06-20"], ["2026-06-19", "2026-06-20"]),
@@ -381,10 +378,19 @@ def test_datetime_fit_uses_name_words_for_a_mixed_column(column, expected):
     assert fitted.out_format == expected
 
 
-def test_datetime_layout_always_carries_the_offset() -> None:
-    """In a datetime column, every value has its offset, whether or not the input had one. Date-only columns carry none."""
+def test_datetime_drops_the_offset_by_default() -> None:
+    """Offsets are converted to the default timezone and then not written, so a datetime column never mixes values with and without one."""
     cleaner = DateTimeCleaner(out_format=DateTimeCleaner.Format.ISO_DATETIME)
+
+    assert cleaner.clean_row(v="2019-06-01T08:30:00+05:30") == "2019-06-01T03:00:00"
+    assert cleaner.clean_row(v="2019-06-01") == "2019-06-01T00:00:00"
+
+
+def test_datetime_can_keep_the_offset() -> None:
+    """With drop_timezone off, every value in a datetime column carries its offset, whether or not the input had one."""
+    cleaner = DateTimeCleaner(
+        out_format=DateTimeCleaner.Format.ISO_DATETIME, drop_timezone=False
+    )
 
     assert cleaner.clean_row(v="2019-06-01T08:30:00Z") == "2019-06-01T08:30:00+00:00"
     assert cleaner.clean_row(v="2019-06-01") == "2019-06-01T00:00:00+00:00"
-    assert DateTimeCleaner().clean_row(v="2019-06-01") == "2019-06-01"
