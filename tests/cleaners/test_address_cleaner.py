@@ -292,11 +292,11 @@ def test_missing_optional_columns_do_not_shift_values_between_roles() -> None:
 
     assert cleaned.df is not None
     row = cleaned.df.iloc[0]
-    assert row["address1_postcode_cleaned"] == "BR1 1AA"
-    assert row["address1_street_cleaned"] == "High Street"
-    assert row["address1_house_no_cleaned"] == "12"
-    assert "address1_state_cleaned" not in cleaned.df.columns
-    assert "address1_town_cleaned" not in cleaned.df.columns
+    assert row["postcode"] == "BR1 1AA"
+    assert row["address1_street"] == "High Street"
+    assert row["address1_house_no"] == "12"
+    assert "county" not in cleaned.df.columns
+    assert "town" not in cleaned.df.columns
 
 
 def test_country_is_cleaned_in_place_next_to_an_address_group() -> None:
@@ -328,7 +328,7 @@ def test_country_column_sets_the_postcode_layout_in_a_pipeline() -> None:
     )
 
     assert cleaned.df is not None
-    assert cleaned.df["address1_postcode_cleaned"].tolist() == ["K1A 0B1", "K1A0B1"]
+    assert cleaned.df["postcode"].tolist() == ["K1A 0B1", "K1A0B1"]
 
 
 def test_general_country_column_is_used_when_the_table_has_several() -> None:
@@ -343,7 +343,7 @@ def test_general_country_column_is_used_when_the_table_has_several() -> None:
     )
 
     assert cleaned.df is not None
-    assert cleaned.df["address1_postcode_cleaned"].tolist() == ["K1A 0B1"]
+    assert cleaned.df["postcode"].tolist() == ["K1A 0B1"]
 
 
 def test_row_without_a_first_line_still_gets_town_and_postcode() -> None:
@@ -357,8 +357,8 @@ def test_row_without_a_first_line_still_gets_town_and_postcode() -> None:
     )
 
     assert cleaned.df is not None
-    assert cleaned.df["address1_town_cleaned"].tolist() == ["London", "Leeds"]
-    assert cleaned.df["address1_postcode_cleaned"].tolist() == [None, "LS1 1AA"]
+    assert cleaned.df["town"].tolist() == ["London", "Leeds"]
+    assert cleaned.df["postcode"].tolist() == [None, "LS1 1AA"]
 
 
 def test_group_without_a_first_line_column_is_named_after_its_first_column() -> None:
@@ -368,8 +368,8 @@ def test_group_without_a_first_line_column_is_named_after_its_first_column() -> 
     )
 
     assert cleaned.df is not None
-    assert cleaned.df["town_town_cleaned"].tolist() == ["London"]
-    assert cleaned.df["town_postcode_cleaned"].tolist() == ["SW1A 1AA"]
+    assert cleaned.df["town"].tolist() == ["London"]
+    assert cleaned.df["postcode"].tolist() == ["SW1A 1AA"]
 
 
 def test_only_the_roles_that_were_given_a_column_come_out() -> None:

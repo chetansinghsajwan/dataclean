@@ -114,11 +114,15 @@ class Cleaner(ABC):
                 dtype: The data type of the produced output column.
                 roles: Semantic role labels (e.g. "country", "postcode")
                     identifying what this output column represents.
+                inplace_role: For a multi-output cleaner, the input role whose
+                    column this output overwrites in place. None writes a new
+                    column named after the primary input column and `name`.
             """
 
             name: str | None = None
             dtype: DataType = DataType.STR
             roles: tuple[str, ...] = ()
+            inplace_role: str | None = None
 
         cols: tuple[Column, ...] = ()
 

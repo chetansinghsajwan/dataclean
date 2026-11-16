@@ -163,19 +163,31 @@ class AddressCleaner(Cleaner):
         """
         return Cleaner.OutputSchema(
             cols=(
-                Cleaner.OutputSchema.Column(name="state", roles=("state",)),
-                Cleaner.OutputSchema.Column(name="postcode", roles=("postcode",)),
                 Cleaner.OutputSchema.Column(
-                    name="address_line", roles=("address_line",)
+                    name="state", roles=("state",), inplace_role="county"
+                ),
+                Cleaner.OutputSchema.Column(
+                    name="postcode", roles=("postcode",), inplace_role="postcode"
+                ),
+                Cleaner.OutputSchema.Column(
+                    name="address_line",
+                    roles=("address_line",),
+                    inplace_role="address_line1",
                 ),
                 Cleaner.OutputSchema.Column(name="street", roles=("street",)),
                 Cleaner.OutputSchema.Column(name="house_no", roles=("house_no",)),
-                Cleaner.OutputSchema.Column(name="town", roles=("town",)),
                 Cleaner.OutputSchema.Column(
-                    name="address_line2", roles=("address_line2",)
+                    name="town", roles=("town",), inplace_role="town"
                 ),
                 Cleaner.OutputSchema.Column(
-                    name="address_line3", roles=("address_line3",)
+                    name="address_line2",
+                    roles=("address_line2",),
+                    inplace_role="address_line2",
+                ),
+                Cleaner.OutputSchema.Column(
+                    name="address_line3",
+                    roles=("address_line3",),
+                    inplace_role="address_line3",
                 ),
             )
         )

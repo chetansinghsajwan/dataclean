@@ -72,10 +72,11 @@ does, in order:
 6. Returns the (mutated in place) wrapped `DataFrame`.
 
 A single-output cleaner overwrites its input column. A multi-output cleaner
-(e.g. `AddressCleaner`) writes new `<input>_<output>_cleaned` columns, where
-`<input>` is the primary `value` column or, failing that, the first
-*required* input role's column, or the first column found when none is required
-(e.g. `address1_street_cleaned`). A cleaner is
+(e.g. `AddressCleaner`) overwrites the column of each output that is tied to an
+input role (`inplace_role`), and writes the rest as new `<input>_<output>`
+columns, where `<input>` is the primary `value` column or, failing that, the
+first *required* input role's column, or the first column found when none is
+required (e.g. `address1_street`). A cleaner is
 never its own context producer, so a role it both consumes and produces is only
 satisfied by *another* cleaner.
 

@@ -257,9 +257,9 @@ def test_multi_output_columns_are_named_after_the_first_required_input() -> None
 
     names = {name for name, _ in cleaned.cols()}
     assert {
-        "address1_street_cleaned",
-        "address1_house_no_cleaned",
-        "address1_postcode_cleaned",
+        "address1_street",
+        "address1_house_no",
+        "postcode",
     } <= names
     assert not any(name.startswith("county_") for name in names)
 
@@ -357,7 +357,7 @@ def test_keep_original_suffix_is_configurable() -> None:
 
 
 def test_keep_original_leaves_uncleaned_and_added_columns_alone() -> None:
-    """Only columns cleaned in place get a backup copy. Here the note column is ignored and the address cleaner adds new columns, and none of those get an uncleaned twin."""
+    """Only columns cleaned in place get a backup copy. Here the note column is ignored and the address cleaner adds a street column, and neither gets an uncleaned twin."""
     from dataclean import AddressCleaner
 
     df = PandasDataFrame(
@@ -371,7 +371,8 @@ def test_keep_original_leaves_uncleaned_and_added_columns_alone() -> None:
     ).fit_transform(df)
 
     assert cleaned.df is not None
-    assert not any(col.endswith("_uncleaned") for col in cleaned.df.columns)
+    assert "note_uncleaned" not in cleaned.df.columns
+    assert "address1_street_uncleaned" not in cleaned.df.columns
 
 
 def test_keep_original_copies_before_context_cleaners_run() -> None:
@@ -402,3 +403,34 @@ def test_keep_original_rejects_a_name_collision() -> None:
 
     with pytest.raises(PipelineConfigError, match="email_uncleaned"):
         Pipeline(cleaners=(EmailCleaner(),), keep_original=True).fit_transform(df)
+
+
+def test_address_columns_are_cleaned_in_place_with_originals_beside_them() -> None:
+    """The address columns are tidied where they are, with no `_cleaned` copies. With keep_original, each raw column sits right after its cleaned one, and only street and house number are new."""
+    from dataclean import AddressCleaner
+
+    df = PandasDataFrame(
+        df=pd.DataFrame(
+            {
+                "address1": ["12  baker  street"],
+                "town": ["LONDON"],
+                "postcode": ["nw16xe"],
+            }
+        )
+    )
+
+    cleaned = Pipeline(cleaners=(AddressCleaner(),), keep_original=True).fit_transform(
+        df
+    )
+
+    assert cleaned.df is not None
+    columns = list(cleaned.df.columns)
+    for name in ("address1", "town", "postcode"):
+        assert columns.index(f"{name}_uncleaned") == columns.index(name) + 1
+    assert {"address1_street", "address1_house_no"} <= set(columns)
+    assert not any(name.endswith("_cleaned") for name in columns)
+    row = cleaned.df.iloc[0]
+    assert row["address1"] == "12 Baker Street"
+    assert row["town"] == "London"
+    assert row["postcode"] == "NW1 6XE"
+    assert row["postcode_uncleaned"] == "nw16xe"

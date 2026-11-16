@@ -366,8 +366,14 @@ class Pipeline:
             # Single-column cleaners overwrite the primary input column in the pipeline
             write_columns = ((primary_column, cols[0].dtype),)
         else:
+            # An output tied to an input role overwrites that role's column;
+            # the others are new columns named after the primary column.
             write_columns = tuple(
-                (f"{primary_column}_{(col.name or str(i))}_cleaned", col.dtype)
+                (
+                    assignment.role_columns.get(col.inplace_role or "")
+                    or f"{primary_column}_{col.name or str(i)}",
+                    col.dtype,
+                )
                 for i, col in enumerate(cols)
             )
 
