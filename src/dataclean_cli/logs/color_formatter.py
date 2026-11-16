@@ -53,16 +53,21 @@ class ColorFormatter(logging.Formatter):
         timestamp = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
         header = f"{timestamp} [{raw_level:<7}] {record.name}:"
 
+        message = record.getMessage()
+
         if self.use_color:
             color = self.COLOR_MAP.get(
                 record.levelno, ColorFormatter.LogFormat.LIGHT_GRAY
             )
+            start = ColorFormatter.LogFormat.START
+            end = ColorFormatter.LogFormat.START_END
+            reset = ColorFormatter.LogFormat.END
             header = (
-                f"{ColorFormatter.LogFormat.START}{ColorFormatter.LogFormat.BOLD};{color}"
-                f"{ColorFormatter.LogFormat.START_END}{header}{ColorFormatter.LogFormat.END}"
+                f"{start}{ColorFormatter.LogFormat.BOLD};{color}{end}{header}{reset}"
             )
+            message = f"{start}{color}{end}{message}{reset}"
 
-        formatted_record = f"{header} {record.getMessage()}"
+        formatted_record = f"{header} {message}"
 
         if record.exc_info:
             if not formatted_record.endswith("\n"):
