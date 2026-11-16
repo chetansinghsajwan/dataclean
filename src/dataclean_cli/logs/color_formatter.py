@@ -5,6 +5,8 @@ import sys
 from enum import StrEnum
 from typing import Final
 
+from dataclean.utils import TRACE
+
 
 class ColorFormatter(logging.Formatter):
     """Formatter applying ANSI color codes based on standard log levels."""
@@ -19,11 +21,13 @@ class ColorFormatter(logging.Formatter):
 
         # Colors
         LIGHT_GRAY = "37"
+        DARK_GRAY = "90"
         BLUE = "34"
         YELLOW = "93"
         RED = "91"
 
     COLOR_MAP: Final[dict[int, LogFormat]] = {
+        TRACE: LogFormat.DARK_GRAY,
         logging.DEBUG: LogFormat.LIGHT_GRAY,
         logging.INFO: LogFormat.BLUE,
         logging.WARNING: LogFormat.YELLOW,

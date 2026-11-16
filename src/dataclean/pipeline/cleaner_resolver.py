@@ -8,7 +8,7 @@ from dataclean.cleaners import PRIMARY, Cleaner, ColumnRole
 from dataclean.col_renamer import ColRenamer
 from dataclean.engine import DataFrame
 from dataclean.types import checked
-from dataclean.utils import has_words
+from dataclean.utils import has_words, log_trace
 
 from .assignments import Assignment
 
@@ -305,7 +305,9 @@ class Resolver:
                 return cleaner.match_score(df, (column,), words)
 
         except (AttributeError, TypeError, ValueError) as error:
-            _logger.debug("Error scoring %s on %s: %s", cleaner.name, column, error)
+            log_trace(
+                _logger, "Error scoring %s on %s: %s", cleaner.name, column, error
+            )
             return 0.0
 
         hints = role.name_hints or (role.key,)

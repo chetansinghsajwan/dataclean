@@ -12,6 +12,7 @@ from dataclean.types import checked
 from dataclean.utils import (
     ends_with_words,
     has_words,
+    log_trace,
     looks_like_id_name,
     starts_with_words,
 )
@@ -509,25 +510,29 @@ class EnumCleaner(Cleaner):
 
         logger = _logger.getChild("match_score")
 
-        logger.debug("words: %s", words)
+        log_trace(logger, "words: %s", words)
 
-        logger.debug("cleaner_matching_prefixes: %s", self._cleaner_matching_prefixes)
-        logger.debug("cleaner_matching_suffixes: %s", self._cleaner_matching_suffixes)
-        logger.debug("cleaner_matching_words: %s", self._cleaner_matching_words)
+        log_trace(
+            logger, "cleaner_matching_prefixes: %s", self._cleaner_matching_prefixes
+        )
+        log_trace(
+            logger, "cleaner_matching_suffixes: %s", self._cleaner_matching_suffixes
+        )
+        log_trace(logger, "cleaner_matching_words: %s", self._cleaner_matching_words)
 
         for prefix in self._cleaner_matching_prefixes:
             if starts_with_words(words, prefix):
-                logger.debug("Matched prefix: %s", prefix)
+                log_trace(logger, "Matched prefix: %s", prefix)
                 return True
 
         for suffix in self._cleaner_matching_suffixes:
             if ends_with_words(words, suffix):
-                logger.debug("Matched suffix: %s", suffix)
+                log_trace(logger, "Matched suffix: %s", suffix)
                 return True
 
         for word in self._cleaner_matching_words:
             if has_words(words, word):
-                logger.debug("Matched word: %s", word)
+                log_trace(logger, "Matched word: %s", word)
                 return True
 
         return False
@@ -549,7 +554,7 @@ class EnumCleaner(Cleaner):
         """
 
         logger = _logger.getChild("match_score")
-        logger.debug("Matching with values...")
+        log_trace(logger, "Matching with values...")
 
         rows = (
             df.select(column)
@@ -572,7 +577,8 @@ class EnumCleaner(Cleaner):
         rows_len_width = len(str(rows_len))
 
         for i, (v_in, count_in) in enumerate(rows, start=1):
-            logger.debug(
+            log_trace(
+                logger,
                 "[%0*d/%d] Checking %s (%s)",
                 rows_len_width,
                 i,

@@ -4,10 +4,13 @@ import logging
 import sys
 from typing import Literal
 
+from dataclean.utils import TRACE
+
 from .color_formatter import ColorFormatter
 
 # Level names accepted on the command line, mapped to the logging constants.
 levels = {
+    "trace": TRACE,
     "debug": logging.DEBUG,
     "info": logging.INFO,
     "warn": logging.WARNING,
@@ -16,15 +19,15 @@ levels = {
 }
 
 levelNames = set(levels.keys())
-LevelNames = Literal["debug", "info", "warn", "error", "critical"]
+LevelNames = Literal["trace", "debug", "info", "warn", "error", "critical"]
 
-defaultLevel = "debug"
+defaultLevel = "info"
 
 
 def setup_logging(level: str | int | None = None) -> None:
-    """Send root logger output to stdout in colour at the given level (debug when unset)."""
+    """Send root logger output to stdout in colour at the given level (info when unset)."""
     if level is None:
-        log_level = logging.DEBUG
+        log_level = logging.INFO
     else:
         log_level = levels[level.lower()] if isinstance(level, str) else level
 
