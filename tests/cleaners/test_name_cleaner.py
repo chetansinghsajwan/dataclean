@@ -353,3 +353,8 @@ def test_name_cleaner_removes_emoji() -> None:
     cleaner = NameCleaner()
     assert cleaner.clean_row("John \U0001f600 Smith") == "John Smith"
     assert cleaner.clean_row("\U0001f680\U0001f680") is None
+
+
+def test_name_cleaner_treats_nil_as_null() -> None:
+    """`nil` is a placeholder for no value, like `null`, so it is dropped from a name."""
+    assert NameCleaner().clean_row("Nil") is None

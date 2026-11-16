@@ -39,8 +39,10 @@ class DateTimeCleaner(Cleaner):
             rejected. If False it is 4 March and `19/06/2026` is rejected.
             Values are never guessed in both orders.
         default_timezone: IANA timezone name. A value with an offset or `Z` is
-            converted to this timezone and written with its offset. A value
-            without one is taken to be in this timezone and left as written.
+            converted to this timezone. A value without one is taken to be in
+            this timezone. `ISO_DATETIME` always writes the offset, so a
+            column never mixes values with and without one; dates and times
+            alone carry none.
         null_placeholder_dates: If True, dates databases use for "no date"
             (`0001-01-01`, `1900-01-01`, `2099-12-31`, `9999-12-31`) become
             None.
@@ -256,12 +258,14 @@ class DateTimeCleaner(Cleaner):
 
             case DateTimeCleaner.Format.ISO_DATETIME:
                 if value is None and clock is not None:
-                    return datetime.combine(date.min, clock).isoformat()
-                if value is None:
+                    value = datetime.combine(date.min, clock)
+                elif value is None:
                     return None
-                if isinstance(value, datetime):
-                    return value.isoformat()
-                return datetime.combine(value, time()).isoformat()
+                if not isinstance(value, datetime):
+                    value = datetime.combine(value, time())
+                if value.tzinfo is None:
+                    value = value.replace(tzinfo=self._tz)
+                return value.isoformat()
 
             case DateTimeCleaner.Format.ISO_DATE:
                 if value is None:

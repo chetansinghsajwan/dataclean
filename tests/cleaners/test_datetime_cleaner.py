@@ -63,14 +63,18 @@ def test_datetime_cleaner_confidence(col_name, expected_confidence):
         (
             "2026-06-19 22:45:00",
             DateTimeCleaner.Format.ISO_DATETIME,
-            "2026-06-19T22:45:00",
+            "2026-06-19T22:45:00+00:00",
         ),
         ("2026-06-19T22:45:00", DateTimeCleaner.Format.ISO_DATE, "2026-06-19"),
         ("2026-06-19 22:45:00", DateTimeCleaner.Format.ISO_TIME, "22:45:00"),
         # --- Regional & Alternate Date Variations ---
         ("19-06-2026", DateTimeCleaner.Format.ISO_DATE, "2026-06-19"),
         ("19/06/2026", DateTimeCleaner.Format.INDIAN_DATE, "19-06-2026"),
-        ("2026-06-19", DateTimeCleaner.Format.ISO_DATETIME, "2026-06-19T00:00:00"),
+        (
+            "2026-06-19",
+            DateTimeCleaner.Format.ISO_DATETIME,
+            "2026-06-19T00:00:00+00:00",
+        ),
         # --- Pure Time Fields Handling ---
         ("22:45:00", DateTimeCleaner.Format.ISO_TIME, "22:45:00"),
         ("10:45 PM", DateTimeCleaner.Format.ISO_TIME, "22:45:00"),
@@ -309,7 +313,11 @@ def test_pipeline_does_not_turn_temporal_columns_into_strings():
         (
             "d",
             ["2026-06-19", "19/06/2026 22:45", "22:45"],
-            ["2026-06-19T00:00:00", "2026-06-19T22:45:00", "0001-01-01T22:45:00"],
+            [
+                "2026-06-19T00:00:00+00:00",
+                "2026-06-19T22:45:00+00:00",
+                "0001-01-01T22:45:00+00:00",
+            ],
         ),
         ("d", ["19 Jun 2026", "2026-06-20"], ["2026-06-19", "2026-06-20"]),
         ("d", ["10:00", "11:30 pm"], ["10:00:00", "23:30:00"]),
@@ -371,3 +379,12 @@ def test_datetime_fit_uses_name_words_for_a_mixed_column(column, expected):
 
     assert isinstance(fitted, DateTimeCleaner)
     assert fitted.out_format == expected
+
+
+def test_datetime_layout_always_carries_the_offset() -> None:
+    """In a datetime column, every value has its offset, whether or not the input had one. Date-only columns carry none."""
+    cleaner = DateTimeCleaner(out_format=DateTimeCleaner.Format.ISO_DATETIME)
+
+    assert cleaner.clean_row(v="2019-06-01T08:30:00Z") == "2019-06-01T08:30:00+00:00"
+    assert cleaner.clean_row(v="2019-06-01") == "2019-06-01T00:00:00+00:00"
+    assert DateTimeCleaner().clean_row(v="2019-06-01") == "2019-06-01"
