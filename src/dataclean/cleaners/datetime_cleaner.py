@@ -1,7 +1,7 @@
 """Cleaner for normalizing messy date/time strings into a canonical format."""
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, timezone, tzinfo
 from enum import StrEnum
@@ -346,7 +346,7 @@ class DateTimeCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence based on the column name looking date/time related.
 
@@ -365,11 +365,9 @@ class DateTimeCleaner(Cleaner):
             word, as in ``created_at`` (and the column is not already
             temporal), otherwise 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
 
-        if dict(df.cols()).get(cols_tuple[0]) in (
+        if dict(df.cols()).get(cols[0]) in (
             DataType.DATE,
             DataType.DATETIME,
             DataType.TIME,

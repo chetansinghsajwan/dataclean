@@ -1,7 +1,6 @@
 """Cleaner for normalizing file names and file paths."""
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal, override
 
@@ -95,7 +94,7 @@ class FilePathCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence from the column name looking file-related.
 
@@ -110,9 +109,7 @@ class FilePathCleaner(Cleaner):
             name with a ``url``, ``uri``, ``link``, ``href`` or ``id`` word,
             such as ``url_path`` or ``file_id``, scores 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
         if any(has_words(words, hint) for hint in _OTHER_KINDS):
             return 0.0
         if any(has_words(words, hint) for hint in _NAME_TOKENS):

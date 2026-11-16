@@ -2,7 +2,6 @@
 
 import re
 import unicodedata
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import ClassVar, override
 
@@ -279,7 +278,7 @@ class NameCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence from the column name looking like a person's name.
 
@@ -293,11 +292,9 @@ class NameCleaner(Cleaner):
             1.0 if the column is a string (or unknown-typed) column whose
             name is a person-name column, otherwise 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
 
-        column = cols_tuple[0]
+        column = cols[0]
         if dict(df.cols()).get(column) not in (None, DataType.STR):
             return 0.0
 

@@ -3,7 +3,7 @@
 import html
 import re
 import unicodedata
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ClassVar, override
 
@@ -240,7 +240,7 @@ class TextCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence based on the column name looking text-related.
 

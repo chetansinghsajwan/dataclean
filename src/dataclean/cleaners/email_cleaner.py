@@ -1,7 +1,6 @@
 """Cleaner for extracting and normalizing email addresses."""
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import override
@@ -198,7 +197,7 @@ class EmailCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence based on the column name having the word "email".
 
@@ -211,9 +210,7 @@ class EmailCleaner(Cleaner):
         Returns:
             1.0 if the column name has the word "email", otherwise 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
         return 1.0 if has_words(words, "email") else 0.0
 
     @staticmethod

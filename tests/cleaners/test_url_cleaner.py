@@ -183,7 +183,9 @@ def test_url_cleaner_claims_url_like_column_names(name: str) -> None:
     assert UrlCleaner().match_score(df, (name,), _words(name)) == 1.0
 
 
-@pytest.mark.parametrize("name", ["link_id", "curly", "site", "name", "web"])
+@pytest.mark.parametrize(
+    "name", ["link_id", "link_code", "url_key", "curly", "site", "name", "web"]
+)
 def test_url_cleaner_ignores_other_column_names(name: str) -> None:
     """Names like link_id, site and web only resemble URL words. They should score zero, so we do not clean columns that are not addresses."""
     df = PandasDataFrame(df=pd.DataFrame({name: ["x"]}))

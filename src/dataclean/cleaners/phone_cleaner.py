@@ -2,7 +2,6 @@
 
 import re
 import unicodedata
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import override
@@ -253,7 +252,7 @@ class PhoneCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence based on the column name looking phone-related.
 
@@ -267,9 +266,7 @@ class PhoneCleaner(Cleaner):
             1.0 if the column name has a phone-related word,
             otherwise 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
 
         if any(
             has_words(words, hint)

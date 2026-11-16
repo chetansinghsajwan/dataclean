@@ -3,7 +3,7 @@
 import math
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
@@ -378,7 +378,7 @@ class NumericCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence via a column-name heuristic plus a data-sampling pass.
 
@@ -396,9 +396,7 @@ class NumericCleaner(Cleaner):
         Returns:
             A confidence score between 0.0 and 1.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
 
         if looks_like_id_name(words):
             return 0.0
@@ -410,7 +408,7 @@ class NumericCleaner(Cleaner):
             if len(samples) < self._SAMPLE_LIMIT and not self._is_null_like(val):
                 samples.append(str(val).strip())
 
-        df.read_cols([DataReader(fn=collect, cols=(cols_tuple[0],))])
+        df.read_cols([DataReader(fn=collect, cols=(cols[0],))])
 
         if not samples:
             return 0.0

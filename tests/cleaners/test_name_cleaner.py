@@ -72,10 +72,10 @@ def test_name_cleaner_ignores_non_string_columns() -> None:
     assert NameCleaner().match_score(df, ("first_name",), _words("first_name")) == 0.0
 
 
-def test_name_cleaner_empty_cols_scores_zero() -> None:
-    """If there are no columns to look at, the answer is simply zero. No crash and no
-    guessing."""
-    assert NameCleaner().match_score(MagicMock(spec=DataFrame), (), ()) == 0.0
+def test_name_cleaner_empty_cols_breaks_the_input_contract() -> None:
+    """Scoring always gets at least one column. An empty tuple is a caller bug, so it fails loudly instead of quietly scoring zero."""
+    with pytest.raises(AssertionError):
+        NameCleaner().match_score(MagicMock(spec=DataFrame), (), ())
 
 
 # ==============================================================================

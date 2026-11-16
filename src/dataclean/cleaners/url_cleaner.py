@@ -2,7 +2,6 @@
 
 import ipaddress
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, Literal, override
@@ -10,7 +9,13 @@ from urllib.parse import urlsplit
 
 from dataclean.engine import DataFrame
 from dataclean.types import checked
-from dataclean.utils import has_words, html_hrefs, plain_text, remove_invisible
+from dataclean.utils import (
+    has_words,
+    html_hrefs,
+    looks_like_id_name,
+    plain_text,
+    remove_invisible,
+)
 
 from .cleaner import Cleaner
 
@@ -114,7 +119,7 @@ class UrlCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence from the column name looking URL-related.
 
@@ -126,16 +131,18 @@ class UrlCleaner(Cleaner):
         Returns:
             1.0 if the name has a ``url``, ``uri``, ``href``, ``link``,
             ``website`` or ``homepage`` word, or ``web site``, ``web address`` or
-            ``web url``, else 0.0. A name with an ``id``
-            word, such as ``link_id``, scores 0.0.
+            ``web url``, else 0.0. A name that ends in an id word, such as ``link_id`` or
+            ``link_code``, scores 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
+
+        assert cols, "match_score needs at least one column"
+
+        if looks_like_id_name(words):
             return 0.0
-        if has_words(words, "id"):
-            return 0.0
+
         if any(has_words(words, hint) for hint in _NAME_TOKENS):
             return 1.0
+
         return 0.0
 
     # Private helper methods

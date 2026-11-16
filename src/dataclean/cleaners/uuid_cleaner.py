@@ -3,7 +3,6 @@
 import re
 import unicodedata
 import uuid
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, override
@@ -136,7 +135,7 @@ class UuidCleaner(Cleaner):
 
     @override
     def match_score(
-        self, df: DataFrame, cols: Iterable[str], words: tuple[str, ...]
+        self, df: DataFrame, cols: tuple[str, ...], words: tuple[str, ...]
     ) -> float:
         """Score confidence based on the column name looking UUID/GUID-related.
 
@@ -150,9 +149,7 @@ class UuidCleaner(Cleaner):
             1.0 if the column name contains a UUID/GUID-related token,
             otherwise 0.0.
         """
-        cols_tuple = tuple(cols)
-        if not cols_tuple:
-            return 0.0
+        assert cols, "match_score needs at least one column"
 
         # Heuristic 1: Explicit structural column name targeting
         if any(
