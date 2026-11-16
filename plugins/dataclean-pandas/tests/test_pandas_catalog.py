@@ -50,12 +50,12 @@ def test_expand_paths_echoes_paths() -> None:
 
 
 def test_csv_roundtrip(tmp_path: Path) -> None:
-    """We write a small frame to CSV and read it back. The names and numbers should
-    come out the same, so nothing gets lost on the way.
+    """We write a small frame to CSV and read it back. CSV is read as text, so the
+    numbers come back as the same digits and nothing, such as a leading zero, gets lost.
     """
     df = _roundtrip(tmp_path / "x.csv")
     assert list(df["name"]) == ["a", "b"]
-    assert list(df["n"]) == [1, 2]
+    assert list(df["n"]) == ["1", "2"]
 
 
 def test_parquet_roundtrip(tmp_path: Path) -> None:

@@ -1,6 +1,8 @@
 """Numeric cleaner tests: parsing messy numbers, rounding, suffixes, exact integers and column detection."""
 
+import pandas as pd
 import pytest
+from dataclean_pandas import PandasDataFrame
 
 from dataclean import ColRenamer, DataType, NumericCleaner
 
@@ -290,3 +292,25 @@ def test_numeric_cleaner_int_format_outputs_long():
     """In int mode the column is declared as a 64-bit long. That matches the exact 64-bit parsing described above."""
     cleaner = NumericCleaner(out_format=NumericCleaner.Format.INT)
     assert cleaner.outputs.cols[0].dtype == DataType.LONG
+
+
+def test_auto_format_keeps_a_column_of_whole_numbers_as_integers() -> None:
+    """A column of ids with a blank would otherwise come out as 3.0. When every value is whole, the column is written as integers."""
+    df = PandasDataFrame(df=pd.DataFrame({"qty": ["3", "5", None]}))
+
+    fitted = NumericCleaner().fit(df=df, role_columns={"value": "qty"}, role_words={})
+
+    assert isinstance(fitted, NumericCleaner)
+    assert fitted.out_format == NumericCleaner.Format.INT
+
+
+def test_auto_format_uses_floats_when_any_value_has_decimals() -> None:
+    """One decimal value makes the whole column floats, so the column never mixes `1000` and `1000.5`."""
+    df = PandasDataFrame(df=pd.DataFrame({"amount": ["1000", "1,000.50"]}))
+
+    fitted = NumericCleaner().fit(
+        df=df, role_columns={"value": "amount"}, role_words={}
+    )
+
+    assert isinstance(fitted, NumericCleaner)
+    assert fitted.out_format == NumericCleaner.Format.FLOAT

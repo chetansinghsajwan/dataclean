@@ -3,8 +3,8 @@
 import math
 import re
 import unicodedata
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 from typing import ClassVar, override
@@ -18,7 +18,7 @@ from dataclean.utils import (
     null_token_set,
 )
 
-from .cleaner import Cleaner
+from .cleaner import PRIMARY, Cleaner
 
 
 @checked
@@ -41,7 +41,11 @@ class NumericCleaner(Cleaner):
 
     Attributes:
         out_format: Whether to cast the cleaned value to ``int`` or
-            ``float``. ``int`` gives None outside the 64-bit range.
+            ``float``. ``int`` gives None outside the 64-bit range. With
+            ``AUTO`` the pipeline reads the column first and picks ``int``
+            when every value is a whole number in range, else ``float``, so
+            ids stay ``3`` and not ``3.0``. Called directly on a row, ``AUTO``
+            writes a float.
         precision: Number of decimal places to round to (half-up), or None
             to skip rounding. Decision: the default of 3 is accepted as is;
             use 2 for strict financial limits.
@@ -62,10 +66,11 @@ class NumericCleaner(Cleaner):
     class Format(StrEnum):
         """Output numeric type for cleaned values."""
 
+        AUTO = "auto"  # one type for the column: int if all whole, else float
         INT = "int"  # Casts the cleaned value to a strict Python integer
         FLOAT = "float"  # Casts the cleaned value to a standard Python float
 
-    out_format: Format = Format.FLOAT
+    out_format: Format = Format.AUTO
     precision: int | None = 3  # e.g., Set to 2 for strict financial limits
     parse_suffixes: bool = True  # Set to False to reject 'K', 'M', 'B', 'T' values
 
@@ -141,6 +146,52 @@ class NumericCleaner(Cleaner):
         )
 
     @override
+    def fit(
+        self,
+        df: DataFrame,
+        role_columns: Mapping[str, str],
+        role_words: Mapping[str, tuple[str, ...]],
+    ) -> Cleaner:
+        """Pick ``INT`` or ``FLOAT`` for the column when ``out_format`` is AUTO.
+
+        Decision: the type is chosen once from every value, so a column of ids
+        with blanks stays ``3`` and not ``3.0``, and a column never mixes the
+        two.
+        """
+        column = role_columns.get(PRIMARY)
+        if self.out_format != NumericCleaner.Format.AUTO or column is None:
+            return self
+
+        seen = False
+        all_whole = True
+
+        # Records whether every parsed value is a whole number that fits 64 bits.
+        def note(value: str | None) -> None:
+            nonlocal seen, all_whole
+            if not all_whole or value is None or not str(value).strip():
+                return
+            parsed = self._parse(str(value).strip())
+            if parsed is None:
+                return
+            if self.precision is not None:
+                try:
+                    parsed = parsed.quantize(
+                        Decimal(10) ** -self.precision, rounding=ROUND_HALF_UP
+                    )
+                except InvalidOperation:
+                    return
+            seen = True
+            if parsed != parsed.to_integral_value() or not (
+                self._INT64_MIN <= int(parsed) <= self._INT64_MAX
+            ):
+                all_whole = False
+
+        df.read_cols([DataReader(fn=note, cols=(column,))])
+        if not seen or not all_whole:
+            return replace(self, out_format=NumericCleaner.Format.FLOAT)
+        return replace(self, out_format=NumericCleaner.Format.INT)
+
+    @override
     def clean_row(self, v: str) -> str | None:  # type: ignore
         """Extract and normalize a numeric value from ``v``.
 
@@ -178,7 +229,7 @@ class NumericCleaner(Cleaner):
                 if not self._INT64_MIN <= whole <= self._INT64_MAX:
                     return None
                 return str(whole)
-            case NumericCleaner.Format.FLOAT:
+            case NumericCleaner.Format.FLOAT | NumericCleaner.Format.AUTO:
                 as_float = float(value)
                 return str(as_float) if math.isfinite(as_float) else None
 

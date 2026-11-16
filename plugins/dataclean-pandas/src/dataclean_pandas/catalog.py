@@ -19,8 +19,10 @@ class PandasCatalog(Catalog):
 
     schemes: ClassVar[tuple[str, ...]] = ("", "path", "pandas")
 
+    # CSV is read as text. Letting pandas guess types turned id columns with a
+    # blank into floats (3 became 3.0) and dropped leading zeros (007 became 7).
     READERS = {
-        ".csv": pd.read_csv,
+        ".csv": lambda p: pd.read_csv(p, dtype=str),
         ".parquet": pd.read_parquet,
         ".xlsx": lambda p: pd.read_excel(p, engine="openpyxl"),
         ".xls": lambda p: pd.read_excel(p, engine="xlrd"),
