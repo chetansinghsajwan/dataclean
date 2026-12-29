@@ -37,6 +37,8 @@ tools directly when an equivalent Taskfile task exists.
   the virtual environment via Devbox + uv).
 - **Format all supported files:** `task fmt`
 - **Check all supported files:** `task check`
+- **Check Python dependencies:** `task check:deps` (deptry: every package's
+  imports must match its own `pyproject.toml` dependencies)
 - **Apply safe fixes:** `task fix`
 - **Apply unsafe fixes:** `task fix:unsafe` (requires explicit user approval,
   because it may change behavior).

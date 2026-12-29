@@ -110,6 +110,7 @@ tasks:
             - task: check:toml
             - task: check:md
             - task: check:gha
+            - task: check:deps
 
     ck:
         desc: Alias to check
@@ -319,6 +320,20 @@ tasks:
         cmds:
             - statix fix {{.CLI_ARGS | default "."}}
             - deadnix --edit {{.CLI_ARGS | default "."}}
+
+    # =========================================================================
+    # Python dependencies (deptry)
+    # =========================================================================
+    check:deps:
+        desc: Check each Python package's declared dependencies against its imports using deptry
+        cmds:
+            - uv run deptry .
+            - for:
+                - dataclean-cch-crm
+                - dataclean-databricks
+                - dataclean-ibis
+                - dataclean-pandas
+              cmd: uv run --directory plugins/{{.ITEM}} deptry .
 
     # =========================================================================
     # Github Actions (zizmor)

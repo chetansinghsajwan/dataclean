@@ -32,17 +32,27 @@ dev = [
     "dataclean-cch-crm",
     "dataclean-ibis",
     "pytest-cov>=7.1.0",
+    "deptry>=0.25.1",
 ]
 
 [project.scripts]
 dataclean = "dataclean_cli.main:main"
 
+[tool.uv.workspace]
+members = ["plugins/*"]
+
 [tool.uv.sources]
-dataclean-databricks = { path = "plugins/dataclean-databricks", editable = true }
-dataclean-pandas = { path = "plugins/dataclean-pandas", editable = true }
-dataclean-cch-crm = { path = "plugins/dataclean-cch-crm", editable = true }
-dataclean-ibis = { path = "plugins/dataclean-ibis", editable = true }
+dataclean-databricks = { workspace = true }
+dataclean-pandas = { workspace = true }
+dataclean-cch-crm = { workspace = true }
+dataclean-ibis = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.11.18,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.deptry]
+known_first_party = ["dataclean", "dataclean_cli"]
+# Plugins are checked against their own pyproject.toml; tests, sandbox and
+# docs code use dev-only packages.
+extend_exclude = ["plugins", "tests", "sandbox", "build", "docs", "skills"]
