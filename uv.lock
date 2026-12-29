@@ -11,9 +11,12 @@ resolution-markers = [
 members = [
     "dataclean",
     "dataclean-cch-crm",
+    "dataclean-cli",
+    "dataclean-core",
     "dataclean-databricks",
     "dataclean-ibis",
     "dataclean-pandas",
+    "dataclean-polars",
 ]
 
 [[package]]
@@ -230,20 +233,9 @@ name = "dataclean"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "beartype" },
-    { name = "cleanco" },
-    { name = "phonenumbers" },
-    { name = "pycountry" },
-    { name = "rapidfuzz" },
-    { name = "wordninja" },
-]
-
-[package.optional-dependencies]
-cli = [
-    { name = "typer" },
-]
-test-contracts = [
-    { name = "pytest" },
+    { name = "dataclean-cli" },
+    { name = "dataclean-core" },
+    { name = "dataclean-polars" },
 ]
 
 [package.dev-dependencies]
@@ -263,16 +255,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "beartype", specifier = ">=0.22.9" },
-    { name = "cleanco", specifier = ">=2.3" },
-    { name = "phonenumbers", specifier = ">=9.0.34" },
-    { name = "pycountry", specifier = ">=26.2.16" },
-    { name = "pytest", marker = "extra == 'test-contracts'", specifier = ">=9.0.3" },
-    { name = "rapidfuzz", specifier = ">=3.14.6" },
-    { name = "typer", marker = "extra == 'cli'", specifier = ">=0.27.2" },
-    { name = "wordninja", specifier = ">=2.0.0" },
+    { name = "dataclean-cli", editable = "cli" },
+    { name = "dataclean-core", editable = "core" },
+    { name = "dataclean-polars", editable = "plugins/dataclean-polars" },
 ]
-provides-extras = ["test-contracts", "cli"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -294,11 +280,56 @@ name = "dataclean-cch-crm"
 version = "0.1.0"
 source = { editable = "plugins/dataclean-cch-crm" }
 dependencies = [
-    { name = "dataclean" },
+    { name = "dataclean-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "dataclean", editable = "." }]
+requires-dist = [{ name = "dataclean-core", editable = "core" }]
+
+[[package]]
+name = "dataclean-cli"
+version = "0.1.0"
+source = { editable = "cli" }
+dependencies = [
+    { name = "dataclean-core" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dataclean-core", editable = "core" },
+    { name = "typer", specifier = ">=0.27.2" },
+]
+
+[[package]]
+name = "dataclean-core"
+version = "0.1.0"
+source = { editable = "core" }
+dependencies = [
+    { name = "beartype" },
+    { name = "cleanco" },
+    { name = "phonenumbers" },
+    { name = "pycountry" },
+    { name = "rapidfuzz" },
+    { name = "wordninja" },
+]
+
+[package.optional-dependencies]
+test-contracts = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "beartype", specifier = ">=0.22.9" },
+    { name = "cleanco", specifier = ">=2.3" },
+    { name = "phonenumbers", specifier = ">=9.0.34" },
+    { name = "pycountry", specifier = ">=26.2.16" },
+    { name = "pytest", marker = "extra == 'test-contracts'", specifier = ">=9.0.3" },
+    { name = "rapidfuzz", specifier = ">=3.14.6" },
+    { name = "wordninja", specifier = ">=2.0.0" },
+]
+provides-extras = ["test-contracts"]
 
 [[package]]
 name = "dataclean-databricks"
@@ -306,14 +337,14 @@ version = "0.1.0"
 source = { editable = "plugins/dataclean-databricks" }
 dependencies = [
     { name = "databricks-connect" },
-    { name = "dataclean" },
+    { name = "dataclean-core" },
     { name = "pandas" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "databricks-connect", specifier = "==18.3.0" },
-    { name = "dataclean", editable = "." },
+    { name = "dataclean-core", editable = "core" },
     { name = "pandas", specifier = ">=2.3.3" },
 ]
 
@@ -322,14 +353,14 @@ name = "dataclean-ibis"
 version = "0.1.0"
 source = { editable = "plugins/dataclean-ibis" }
 dependencies = [
-    { name = "dataclean" },
+    { name = "dataclean-core" },
     { name = "ibis-framework", extra = ["duckdb"] },
     { name = "pandas" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "dataclean", editable = "." },
+    { name = "dataclean-core", editable = "core" },
     { name = "ibis-framework", extras = ["duckdb"], specifier = ">=12.0.0" },
     { name = "pandas", specifier = "<3" },
 ]
@@ -339,7 +370,7 @@ name = "dataclean-pandas"
 version = "0.1.0"
 source = { editable = "plugins/dataclean-pandas" }
 dependencies = [
-    { name = "dataclean" },
+    { name = "dataclean-core" },
     { name = "numpy" },
     { name = "openpyxl" },
     { name = "pandas" },
@@ -347,10 +378,29 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dataclean", editable = "." },
+    { name = "dataclean-core", editable = "core" },
     { name = "numpy", specifier = ">=2.5.2" },
     { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pandas", specifier = "<3" },
+]
+
+[[package]]
+name = "dataclean-polars"
+version = "0.1.0"
+source = { editable = "plugins/dataclean-polars" }
+dependencies = [
+    { name = "dataclean-core" },
+    { name = "fastexcel" },
+    { name = "polars" },
+    { name = "xlsxwriter" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dataclean-core", editable = "core" },
+    { name = "fastexcel", specifier = ">=0.22.0" },
+    { name = "polars", specifier = ">=2.2.0" },
+    { name = "xlsxwriter", specifier = ">=3.3.7" },
 ]
 
 [[package]]
@@ -398,6 +448,22 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d3/38/af70d7ab1ae9d4da450eeec1fa3918940a5fafb9055e934af8d6eb0c2313/et_xmlfile-2.0.0.tar.gz", hash = "sha256:dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54", size = 17234, upload-time = "2024-10-25T17:25:40.039Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", hash = "sha256:7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa", size = 18059, upload-time = "2024-10-25T17:25:39.051Z" },
+]
+
+[[package]]
+name = "fastexcel"
+version = "0.22.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8f/08/6d5d9e219c4c764a1d55f5f53762672dc6eb5e8499b08451599ed21d1fa7/fastexcel-0.22.0.tar.gz", hash = "sha256:198a19291d257c494e9490ea455b0cf72112fca72625f509e2b70f534de5ab13", size = 66139, upload-time = "2026-12-03T16:28:45.659Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c4/f1/03d1668cf6b8601d68dda6cd24eec3a7175863a2452a23c0ed810c97d5f6/fastexcel-0.22.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:ea33932b2c655c73cb1bb26ab93be4896b2b0d12f65b36b7ed1a79bf040d871a", size = 3560077, upload-time = "2026-12-03T16:28:30.27Z" },
+    { url = "https://files.pythonhosted.org/packages/36/73/1746d77534016fce4f5aaf00da037c2e53d6f6c3e2655012c6f6e1fc39f5/fastexcel-0.22.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:7a7478392c574f55249e179a6ac550a48c18557183ff7991f72f30d9869e0b44", size = 3388460, upload-time = "2026-12-03T16:28:31.713Z" },
+    { url = "https://files.pythonhosted.org/packages/86/34/a30d8deb9bd75603fa5540ba84c586b5cdea4290f779a68b7aa2464482bd/fastexcel-0.22.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f40a9ff0824fdcb14b4aff4735b40a300cd97b6639ce27cec78e8af34383e327", size = 3859040, upload-time = "2026-12-03T16:28:12.379Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/1b/28348af980f4767661483d9932c0974064f7d43ddf548a5d72380cc8e3aa/fastexcel-0.22.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e8e2958b33fc3e32ddf2c143806297f9fbc07e65072032ca0ea7ee2194e3f529", size = 3928798, upload-time = "2026-12-03T16:28:14.008Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/ef/89fbd808a16c0b686de2dc095222758e184cd55e7b9d7476838039b48c8e/fastexcel-0.22.0-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:2b123b546a57d3222426dfc9029f9957b4f42f1e0d47ccd13a5ad7d72905c14f", size = 4033511, upload-time = "2026-12-03T16:28:15.45Z" },
+    { url = "https://files.pythonhosted.org/packages/8d/be/3ebede0964588eab0e911bfe5063602a2e47a9da333363c5d9f8e8ab9fa0/fastexcel-0.22.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:55e1f8cbfbe1130d796a57f51ad602f474035034bc4c1bef65268181838f3064", size = 4188326, upload-time = "2026-12-03T16:28:16.748Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/37/a1e0de72652cb6beede13131fc84c910a7e908b29b6e9e169422a66de3e4/fastexcel-0.22.0-cp311-abi3-win_amd64.whl", hash = "sha256:22f9de1ac54e8465836c7f1c6f9f3d29088ddf2e85c13a5593f8519c6707f202", size = 3444098, upload-time = "2026-12-03T16:28:39.743Z" },
+    { url = "https://files.pythonhosted.org/packages/3b/01/3d741629d6ad456f1a7a4bf64f396eec9a17c924b041f1c477307b8e0eaa/fastexcel-0.22.0-cp311-abi3-win_arm64.whl", hash = "sha256:0aba4e37357717f2e392b6babbb65dc1ca63ef3609742b56acd811aab6a4f5e7", size = 3169380, upload-time = "2026-12-03T16:28:41.157Z" },
 ]
 
 [[package]]
@@ -823,6 +889,34 @@ wheels = [
 ]
 
 [[package]]
+name = "polars"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "polars-runtime-32" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/83/a3/69b118378276da546b6721b6b41a35c5a3de87f39c75779e4ef289f1aa56/polars-2.2.0.tar.gz", hash = "sha256:fce26202b9b6c3b6f4139dccef29ed46303d9461d30d9dab9965cc552e44c8b1", size = 925113, upload-time = "2026-11-24T18:18:26.64Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/03/bd/f7e92f928be51649fb5ab5b230a5a1ff86c43402836b8989d16c6491fe75/polars-2.2.0-py3-none-any.whl", hash = "sha256:892770de126ceb0233e7dee9084c69bd49dd3c8939f90c4a53eb7b5dc735d60f", size = 1031193, upload-time = "2026-11-24T18:15:56.74Z" },
+]
+
+[[package]]
+name = "polars-runtime-32"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ab/28/bd0d5105c29fc0531bbaa2f12e079beed0af6a6499ca2a813c22d81b4da8/polars_runtime_32-2.2.0.tar.gz", hash = "sha256:cdc981fc9b4b046b5abf1fd79b5f09e41ecdcdf3017d394fedcc77c7567e2e41", size = 4426825, upload-time = "2026-11-24T18:18:27.86Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/08/a2/e324c50dc6946cdc0545df232a5e074ebfb4e892b54f2bc54f4be92dd30a/polars_runtime_32-2.2.0-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:f5ab0b343284506a11b01b77b70324772f65547e48043f272bb93aba83911559", size = 50759576, upload-time = "2026-11-24T18:15:59.757Z" },
+    { url = "https://files.pythonhosted.org/packages/43/29/e8c98673ab4a88fedf7bca8b45d937bb01998e25c9b160b4e242d6c6a395/polars_runtime_32-2.2.0-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:d4a718a61f58fe852c7770c7a706966d1830518dcb57aac9527eb7fa33924684", size = 45552326, upload-time = "2026-11-24T18:16:02.948Z" },
+    { url = "https://files.pythonhosted.org/packages/53/f9/539a01f4088bb874ac2288e9252d05b841c7c41ba2e40c160cbf56f54b66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:ea23b6151a3b87e575f5ede4cddbc2068d5a08ad371fbe3025ea9445389c8d74", size = 47778772, upload-time = "2026-11-24T18:16:05.931Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/f8/45a4df9586584f0ed5e5f06b684e7b1e83fa1e38eb1b67efd73647c07f66/polars_runtime_32-2.2.0-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:4e5aea725db862ebbaf7f54511d0b2a89b40c8e8fcf6b4ba8cd61331579c9ba9", size = 52143061, upload-time = "2026-11-24T18:16:08.85Z" },
+    { url = "https://files.pythonhosted.org/packages/01/f0/e6452e4b7ccb25e7a63b39c7be631285c1d2ad0d6fdd60e38881bd2ef42c/polars_runtime_32-2.2.0-cp311-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:28755e0890786cfa762141a8a927ac332bd236f599950012b414a7e1c35692b9", size = 47942625, upload-time = "2026-11-24T18:16:12.091Z" },
+    { url = "https://files.pythonhosted.org/packages/45/1e/6f8d85c61a7e98b12a595107acbd61a24d9ad743d9d0aab28ef55bb0c06a/polars_runtime_32-2.2.0-cp311-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:42252974155821799b161cb9e5166f1764375343cff3d5fbe2212643d0debb8a", size = 52216657, upload-time = "2026-11-24T18:16:15.039Z" },
+    { url = "https://files.pythonhosted.org/packages/98/b0/46ba9b0a91334c88d4e5d5108daccaeda1e77726ca11f31357191d7aae69/polars_runtime_32-2.2.0-cp311-abi3-win_amd64.whl", hash = "sha256:3f2d5e0a7d9e03aef11d382b36dc94246ab481b183ec3607a5d92c587f58dacf", size = 51306423, upload-time = "2026-11-24T18:16:18.099Z" },
+    { url = "https://files.pythonhosted.org/packages/87/41/67a04da817ce2cfe3cda95c7c3b8b654f01e80bb345905238bff85a6bce9/polars_runtime_32-2.2.0-cp311-abi3-win_arm64.whl", hash = "sha256:4f8ec9b7d419ffbba06226aa127444a8a2e9c9c9aeb6a5fb6d1a00c4f19744fe", size = 45845426, upload-time = "2026-11-24T18:16:57.896Z" },
+]
+
+[[package]]
 name = "protobuf"
 version = "6.33.6"
 source = { registry = "https://pypi.org/simple" }
@@ -1224,6 +1318,15 @@ name = "wordninja"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/30/15/abe4af50f4be92b60c25e43c1c64d08453b51e46c32981d80b3aebec0260/wordninja-2.0.0.tar.gz", hash = "sha256:1a1cc7ec146ad19d6f71941ee82aef3d31221700f0d8bf844136cf8df79d281a", size = 541572, upload-time = "2019-08-10T02:16:54.944Z" }
+
+[[package]]
+name = "xlsxwriter"
+version = "3.3.7"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/46/2ab9447c2a7487fff33d8cf004108b64e65dc6c450317f565df672c3eb6a/xlsxwriter-3.3.7.tar.gz", hash = "sha256:2ccfa028fba09a864806f78894f3b225fe8691cf7cdad01c377fbefffafab97e", size = 242339, upload-time = "2026-12-19T00:03:03.309Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ec/ae/fff452ce6310e87e8b94ea9b941123320b0b1567367466afab7c9ef8d60c/xlsxwriter-3.3.7-py3-none-any.whl", hash = "sha256:84de3a3305e003b4d5a8dfaa48af9b62dc0f3c8a216bda967d032e9e6ec738ae", size = 194569, upload-time = "2026-12-19T00:03:02.077Z" },
+]
 
 [[package]]
 name = "zstandard"

@@ -7,13 +7,15 @@ authors = [
     { name = "Chetan Singh Sajwan", email = "76040441+chetansinghsajwan@users.noreply.github.com" },
 ]
 requires-python = ">=3.12.13"
-dependencies = ["dataclean"]
+dependencies = ["dataclean-core"]
 
 [tool.uv.sources]
-dataclean = { workspace = true }
+dataclean-core = { workspace = true }
 
 [tool.deptry]
 known_first_party = ["dataclean_cch_crm"]
+# dataclean-core is imported as dataclean.
+package_module_name_map = { dataclean-core = "dataclean" }
 # Tests use dev-only packages from the workspace root.
 extend_exclude = ["tests"]
 

@@ -2,7 +2,7 @@
 
 ## The global `Config` singleton
 
-`dataclean.config.config` (`src/dataclean/config.py`) is a single mutable
+`dataclean.config.config` (`core/src/dataclean/config.py`) is a single mutable
 `Config` instance created at import time. `clean()`, `clean_paths()`, and the
 default `Pipeline` construction all read from it unless you build your own
 `Pipeline` explicitly.
@@ -42,7 +42,7 @@ config.register_preset(my_preset_instance)
 
 ## `ColRenamer`
 
-`ColRenamer` (`src/dataclean/col_renamer.py`) cleans column names and
+`ColRenamer` (`core/src/dataclean/col_renamer.py`) cleans column names and
 normalizes them into a consistent case. It removes invisible characters, emoji
 and markup, folds accents, then splits each name into words with `wordninja`
 (so it can split concatenated names like `"firstname"` into `("first",

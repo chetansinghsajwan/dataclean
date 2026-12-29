@@ -34,7 +34,8 @@ plugins:
         handlers:
             python:
                 paths:
-                    - src
+                    - core/src
+                    - cli/src
                 options:
                     show_source: true
                     show_root_heading: true
@@ -43,4 +44,4 @@ plugins:
                     docstring_style: google
 
     - mkdocs-autoapi:
-        autoapi_dir: src
+        autoapi_dir: core/src

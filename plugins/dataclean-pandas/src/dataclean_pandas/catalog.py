@@ -17,7 +17,7 @@ from dataclean_pandas.dataframe import PandasDataFrame
 class PandasCatalog(Catalog):
     """Reads and writes local CSV, Parquet and Excel files as pandas frames."""
 
-    schemes: ClassVar[tuple[str, ...]] = ("", "path", "pandas")
+    schemes: ClassVar[tuple[str, ...]] = ("pandas",)
 
     # CSV is read as text. Letting pandas guess types turned id columns with a
     # blank into floats (3 became 3.0) and dropped leading zeros (007 became 7).

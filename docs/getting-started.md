@@ -5,21 +5,22 @@
 `dataclean` on its own only gives you the `Cleaner` implementations and the
 `Pipeline`/`Config` machinery — it does not know how to read a pandas
 `DataFrame` or a PySpark one until a matching engine plugin is installed.
-`Config.__post_init__` (`src/dataclean/config.py`) pre-registers cleaners
+`Config.__post_init__` (`core/src/dataclean/config.py`) pre-registers cleaners
 only; `dataframe_apis` and `catalog_types` both start empty.
 
-**Working inside this repo** (the devbox + `uv` monorepo): the engine plugins
-under `plugins/` (`dataclean-pandas`, `dataclean-databricks`, ...) are
-declared as editable dev dependencies in `pyproject.toml`'s
-`[tool.uv.sources]`. Running the standard setup task installs everything you
-need:
+**Working inside this repo** (the devbox + `uv` monorepo): the core (`core/`),
+the CLI (`cli/`) and the engine plugins under `plugins/` (`dataclean-polars`,
+`dataclean-pandas`, ...) are `uv` workspace members, declared in the root
+`pyproject.toml`'s `[tool.uv.workspace]`. Running the standard setup task
+installs everything you need:
 
 ```sh
 task setup
 ```
 
-**Consuming `dataclean` as a standalone package**: install the core package
-plus whichever engine adapter matches your dataframe library, e.g.:
+**Consuming `dataclean` as a standalone package**: `dataclean` brings the core,
+the CLI and the Polars engine. Add the engine adapter for any other dataframe
+library, e.g.:
 
 ```sh
 uv add dataclean dataclean-pandas
@@ -40,7 +41,7 @@ df = pd.DataFrame({
 cleaned = dataclean.clean(df)
 ```
 
-`clean()` (`src/dataclean/clean.py`) does three things:
+`clean()` (`core/src/dataclean/clean.py`) does three things:
 
 1. If `dataclean.config.config.auto_load_plugins` is `True` (the default),
    it loads every installed `dataclean-*` plugin — this is what registers a

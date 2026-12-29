@@ -3,7 +3,7 @@ python = "./.venv"
 
 [[overrides]]
 # Test cleaners declare concrete clean_row parameters, as real cleaners do.
-include = ["tests/**"]
+include = ["core/tests/**"]
 
 [overrides.rules]
 invalid-method-override = "ignore"

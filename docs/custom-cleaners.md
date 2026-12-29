@@ -1,7 +1,7 @@
 # Writing a Custom Cleaner
 
 None of the built-ins fit every column shape. This page walks through
-subclassing `Cleaner` (`src/dataclean/cleaners/cleaner.py`), from the
+subclassing `Cleaner` (`core/src/dataclean/cleaners/cleaner.py`), from the
 simplest single-value case up to `AddressCleaner`'s multi-column pattern,
 plus how to make your cleaner participate in auto-detection and how to test
 it. Read [Concepts](concepts.md) first if you haven't — this page assumes
@@ -40,7 +40,7 @@ keys automatically. Override `_inputs()` only when you need to configure
 `required`, `name_hints`, or a `detector` per role — and if you do, the keys
 and order must exactly match `clean_row`'s parameters, or `Cleaner` raises a
 `TypeError` at construction time. `AddressCleaner` is the reference example
-in this codebase (`src/dataclean/cleaners/address_cleaner.py`):
+in this codebase (`core/src/dataclean/cleaners/address_cleaner.py`):
 
 ```python
 from dataclasses import dataclass

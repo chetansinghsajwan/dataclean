@@ -1,0 +1,31 @@
+[project]
+name = "dataclean-polars"
+version = "0.1.0"
+description = "Polars dataframe and local file catalog for dataclean"
+readme = "README.md"
+authors = [
+    { name = "Chetan Singh Sajwan", email = "76040441+chetansinghsajwan@users.noreply.github.com" },
+]
+requires-python = ">=3.12.13"
+dependencies = [
+    "dataclean-core",
+    "fastexcel>=0.22.0",
+    "polars>=2.2.0",
+    "xlsxwriter>=3.3.7",
+]
+
+[tool.uv.sources]
+dataclean-core = { workspace = true }
+
+[tool.deptry]
+known_first_party = ["dataclean_polars"]
+# dataclean-core is imported as dataclean.
+package_module_name_map = { dataclean-core = "dataclean" }
+# Tests use dev-only packages from the workspace root.
+extend_exclude = ["tests"]
+# Polars loads these at runtime to read and write Excel; nothing imports them.
+per_rule_ignores = { DEP002 = ["fastexcel", "xlsxwriter"] }
+
+[build-system]
+requires = ["uv_build>=0.11.25,<0.12.0"]
+build-backend = "uv_build"

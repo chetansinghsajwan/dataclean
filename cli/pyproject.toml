@@ -1,0 +1,27 @@
+[project]
+name = "dataclean-cli"
+version = "0.1.0"
+description = "The dataclean command line tool"
+readme = "README.md"
+requires-python = "==3.12.13"
+authors = [
+    { name = "Chetan Singh Sajwan", email = "76040441+chetansinghsajwan@users.noreply.github.com" },
+]
+dependencies = ["dataclean-core", "typer>=0.27.2"]
+
+[project.scripts]
+dataclean = "dataclean_cli.main:main"
+
+[tool.uv.sources]
+dataclean-core = { workspace = true }
+
+[tool.deptry]
+known_first_party = ["dataclean_cli"]
+# dataclean-core is imported as dataclean.
+package_module_name_map = { dataclean-core = "dataclean" }
+# Tests use dev-only packages from the workspace root.
+extend_exclude = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.11.18,<0.12.0"]
+build-backend = "uv_build"

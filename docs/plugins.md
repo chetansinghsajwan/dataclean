@@ -9,7 +9,7 @@ plugin distribution mechanism works, using this repo's own
 
 ## Writing a `DataFrame` engine adapter
 
-Subclass `DataFrame` (`src/dataclean/dataframes/dataframe.py`) and implement its
+Subclass `DataFrame` (`core/src/dataclean/dataframes/dataframe.py`) and implement its
 abstract methods against your dataframe library's native API:
 
 - `supports(df) -> bool` (`staticmethod`) — type-detection predicate; this is
@@ -68,7 +68,7 @@ for anything engine-specific that the shared suite doesn't cover.
 
 ## Writing a `Catalog`
 
-A `Catalog` (`src/dataclean/catalogs/catalog.py`) lets `clean_paths()` discover
+A `Catalog` (`core/src/dataclean/catalogs/catalog.py`) lets `clean_paths()` discover
 and read/write data without knowing the storage backend:
 
 - `expand_paths(paths) -> set[str]` — expand glob-style and `re:` regex
@@ -90,11 +90,12 @@ and read/write data without knowing the storage backend:
 
 ## The plugin distribution mechanism
 
-`PluginLoader` (`src/dataclean/plugins/loader.py`) discovers plugins purely
+`PluginLoader` (`core/src/dataclean/plugins/loader.py`) discovers plugins purely
 by distribution-name prefix — **no `entry_points` group is used**:
 
 1. **Distribution name** must start with `dataclean-` (e.g.
    `dataclean-pandas`), found via `importlib.metadata.distributions()`.
+   `dataclean-core` and `dataclean-cli` share the prefix but are skipped.
 2. **Importable module name** is that name with hyphens replaced by
    underscores (`dataclean-pandas` → `dataclean_pandas`).
 3. The module must expose a module-level `info` attribute that is *exactly*
@@ -134,7 +135,7 @@ registers its `dataframe_types` via `config.register_dataframe`,
 
 ## Preset (scaffolding only)
 
-`Preset` (`src/dataclean/preset/__init__.py`) is an abstract class with
+`Preset` (`core/src/dataclean/preset/__init__.py`) is an abstract class with
 `match(ctx) -> float` and `get() -> dict[str, Cleaner]`, intended to let a
 plugin bundle a ready-made cleaner assignment for a recognized schema shape.
 It's registerable via `config.register_preset`/`PluginInfo.presets`, but

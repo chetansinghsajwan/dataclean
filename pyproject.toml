@@ -1,24 +1,14 @@
 [project]
 name = "dataclean"
 version = "0.1.0"
-description = "Add your description here"
+description = "Data cleaning library with automatic column detection: the core, the CLI and the Polars engine"
 readme = "README.md"
 requires-python = "==3.12.13"
 authors = [
     { name = "Chetan Singh Sajwan", email = "76040441+chetansinghsajwan@users.noreply.github.com" },
 ]
-dependencies = [
-    "pycountry>=26.2.16",
-    "wordninja>=2.0.0",
-    "phonenumbers>=9.0.34",
-    "beartype>=0.22.9",
-    "rapidfuzz>=3.14.6",
-    "cleanco>=2.3",
-]
-
-[project.optional-dependencies]
-test-contracts = ["pytest>=9.0.3"]
-cli = ["typer>=0.27.2"]
+# A meta-package: it ships no code, only the default set of packages.
+dependencies = ["dataclean-core", "dataclean-cli", "dataclean-polars"]
 
 [dependency-groups]
 dev = [
@@ -35,24 +25,22 @@ dev = [
     "deptry>=0.25.1",
 ]
 
-[project.scripts]
-dataclean = "dataclean_cli.main:main"
-
 [tool.uv.workspace]
-members = ["plugins/*"]
+members = ["core", "cli", "plugins/*"]
 
 [tool.uv.sources]
+dataclean-core = { workspace = true }
+dataclean-cli = { workspace = true }
+dataclean-polars = { workspace = true }
 dataclean-databricks = { workspace = true }
 dataclean-pandas = { workspace = true }
 dataclean-cch-crm = { workspace = true }
 dataclean-ibis = { workspace = true }
 
+# uv_build needs a module to ship; hatchling can build an empty wheel.
 [build-system]
-requires = ["uv_build>=0.11.18,<0.12.0"]
-build-backend = "uv_build"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.deptry]
-known_first_party = ["dataclean", "dataclean_cli"]
-# Plugins are checked against their own pyproject.toml; tests, sandbox and
-# docs code use dev-only packages.
-extend_exclude = ["plugins", "tests", "sandbox", "build", "docs", "skills"]
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

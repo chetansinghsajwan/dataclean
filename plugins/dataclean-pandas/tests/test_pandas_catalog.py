@@ -27,11 +27,11 @@ def _roundtrip(path: Path) -> pd.DataFrame:
     return result.df
 
 
-def test_schemes_include_default_path_and_pandas() -> None:
-    """The pandas catalog is the default, so plain paths, path: and pandas: all land
-    here. Someone who types just a file name should get this catalog.
+def test_schemes_are_pandas_only() -> None:
+    """The built-in Polars catalog owns plain paths and path:, so the pandas catalog
+    answers only to pandas:. Two catalogs cannot share a scheme.
     """
-    assert PandasCatalog.schemes == ("", "path", "pandas")
+    assert PandasCatalog.schemes == ("pandas",)
 
 
 def test_instantiate_returns_catalog() -> None:

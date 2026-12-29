@@ -8,7 +8,7 @@ cleaned one, what "auto-detect" actually computes, and the abstractions
 ## The `Cleaner` contract
 
 Every cleaner is an immutable `@dataclass` subclass of `Cleaner`
-(`src/dataclean/cleaners/cleaner.py`). The design goal, per the project's
+(`core/src/dataclean/cleaners/cleaner.py`). The design goal, per the project's
 `AGENTS.md`, is that all configuration and validation happens once, at
 construction time — `__post_init__` resolves and caches `inputs`
 (`InputSchema`) and `outputs` (`OutputSchema`) immediately, so there's no
@@ -42,7 +42,7 @@ repeated branching or validation cost per row during cleaning.
 
 ## How `Pipeline.fit_transform` works
 
-`Pipeline` (`src/dataclean/pipeline/pipeline.py`) is constructed with a tuple
+`Pipeline` (`core/src/dataclean/pipeline/pipeline.py`) is constructed with a tuple
 of `Cleaner`s (plus optional explicit `column_cleaners` and
 `context_overrides`) and an `auto_detect` flag. Calling `fit_transform(df)`
 does, in order:
@@ -94,7 +94,7 @@ and don't need to guard against blank or padded values themselves.
 "Auto-detect" is two cooperating pieces of resolution:
 
 **Column ↔ cleaner assignment (`Resolver.resolve`,
-`src/dataclean/pipeline/cleaner_resolver.py`).** Explicit `column_cleaners`
+`core/src/dataclean/pipeline/cleaner_resolver.py`).** Explicit `column_cleaners`
 mappings always win first. Remaining cleaners are tried group cleaners first (those not led by the
 primary `value` role), then in order of *most required input columns first*
 (so a multi-column cleaner like `AddressCleaner` gets first pick over a
@@ -131,7 +131,7 @@ for exactly which cleaner uses which):
 
 Some cleaners need more than raw column values — they need a *role* another
 cleaner produces (declared via that producer's `OutputSchema.Column.roles`).
-`DependencyResolver` (`src/dataclean/pipeline/dependency_resolver.py`) wires
+`DependencyResolver` (`core/src/dataclean/pipeline/dependency_resolver.py`) wires
 these edges and computes the wave ordering. When it can't, it raises one of
 three exceptions (all subclasses of `PipelineConfigError` /
 `DatacleanError`, so you can catch broadly at that level if you just need to
@@ -165,7 +165,7 @@ All three are raised inside `fit_transform()` at call time, not when the
 Per `AGENTS.md`: *"Never depend directly on the underlying implementation;
 always manipulate data strictly using the `DataFrame` interface."* Every
 cleaner, the `Pipeline`, and the resolvers only ever talk to a
-`DataFrame` (`src/dataclean/dataframes/dataframe.py`) — an abstract, engine-agnostic
+`DataFrame` (`core/src/dataclean/dataframes/dataframe.py`) — an abstract, engine-agnostic
 column API that concrete adapters (one per real dataframe library) implement.
 
 Two conventions to know:
@@ -189,7 +189,7 @@ method list.
 
 ## The `Catalog` abstraction
 
-A `Catalog` (`src/dataclean/catalogs/catalog.py`) is how `clean_paths()`
+A `Catalog` (`core/src/dataclean/catalogs/catalog.py`) is how `clean_paths()`
 discovers, reads, and writes tables/files without knowing what storage
 platform it's talking to: `expand_paths` (glob and `re:` regex pattern expansion),
 `read_df`/`write_df`, plus an optional `instantiate()` hook that builds the
@@ -208,7 +208,7 @@ come from plugins.
 
 ## The `checked` decorator
 
-`checked` (`src/dataclean/types.py`) is a thin wrapper around
+`checked` (`core/src/dataclean/types.py`) is a thin wrapper around
 `beartype.beartype`, applied unconditionally. You'll see it on nearly every
 dataclass in the codebase, always placed *above* `@dataclass` so it wraps the
 generated `__init__`:

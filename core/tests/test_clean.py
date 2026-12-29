@@ -1,5 +1,7 @@
 """Tests for the top-level dataclean.clean entry point."""
 
+from pathlib import Path
+
 import pandas as pd
 from dataclean_pandas import PandasDataFrame
 
@@ -11,7 +13,7 @@ def test_clean():
     dataclean.config.dataframe_apis.append(PandasDataFrame)
     dataclean.config.cleaners.append(dataclean.EmailCleaner())
 
-    uncleaned_df = pd.read_csv("tests/fixtures/uncleaned.csv")
+    uncleaned_df = pd.read_csv(Path(__file__).parent / "fixtures" / "uncleaned.csv")
     dataclean.clean(uncleaned_df)
 
 

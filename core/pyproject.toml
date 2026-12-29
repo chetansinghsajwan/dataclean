@@ -1,0 +1,33 @@
+[project]
+name = "dataclean-core"
+version = "0.1.0"
+description = "Core of dataclean: cleaners, pipeline and the engine-agnostic DataFrame and Catalog APIs"
+readme = "README.md"
+requires-python = "==3.12.13"
+authors = [
+    { name = "Chetan Singh Sajwan", email = "76040441+chetansinghsajwan@users.noreply.github.com" },
+]
+dependencies = [
+    "pycountry>=26.2.16",
+    "wordninja>=2.0.0",
+    "phonenumbers>=9.0.34",
+    "beartype>=0.22.9",
+    "rapidfuzz>=3.14.6",
+    "cleanco>=2.3",
+]
+
+[project.optional-dependencies]
+test-contracts = ["pytest>=9.0.3"]
+
+[tool.uv.build-backend]
+# Installed as dataclean-core, imported as dataclean.
+module-name = "dataclean"
+
+[tool.deptry]
+known_first_party = ["dataclean"]
+# Tests use dev-only packages from the workspace root.
+extend_exclude = ["tests"]
+
+[build-system]
+requires = ["uv_build>=0.11.18,<0.12.0"]
+build-backend = "uv_build"

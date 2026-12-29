@@ -13,7 +13,7 @@
 
 - **Cleaning Architecture:** Cleaning is handled by cleaners.
 - **The Base Class:** There is a single base class for all cleaners called
-  `Cleaner`, defined in `src/dataclean/cleaners/cleaner.py`.
+  `Cleaner`, defined in `core/src/dataclean/cleaners/cleaner.py`.
 - **Immutability & Compilation:** The cleaner is always frozen and follows the
   design that configuration is provided during cleaner object creation. All
   prerequisite calculations and type validation are done exactly once during
@@ -101,9 +101,9 @@ side effect.
 - **Ruff Compliance:** Ensure all code adheres to the rules defined in
   `pyproject.toml`. Let `ruff check --fix` handle auto-fixable errors before
   writing code manually.
-- **Test Invariants:** All new logic must be accompanied by matching unit or
-  integration tests in the `/tests` directory. Mock external API calls strictly
-  using `pytest-mock`.
+- **Test Invariants:** All new logic must be accompanied by matching unit or integration tests in
+  the package's `tests` directory (`core/tests`, `cli/tests`, `plugins/*/tests`). Mock external API
+  calls strictly using `pytest-mock`.
 - **State & Scope:** Prefer pure functions and immutable data structures (like
   Pydantic v2 models or frozen dataclasses) to minimize side effects.
 

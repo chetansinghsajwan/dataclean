@@ -1,10 +1,10 @@
 """Discovers and loads installed dataclean plugin packages.
 
 A plugin is any installed Python distribution whose name starts with
-``dataclean-``. Each such package is expected to expose a module-level
-``info`` attribute (a :class:`~dataclean.plugins.info.PluginInfo`) that this
-loader reads and registers into the global
-:class:`~dataclean.config.Config`.
+``dataclean-``, except ``dataclean-core`` and ``dataclean-cli``. Each such
+package is expected to expose a module-level ``info`` attribute (a
+:class:`~dataclean.plugins.info.PluginInfo`) that this loader reads and
+registers into the global :class:`~dataclean.config.Config`.
 """
 
 import importlib.metadata
@@ -16,6 +16,11 @@ from dataclean.types import checked
 from .info import PluginInfo
 
 _logger = logging.getLogger(__name__)
+
+
+# shortcut: plugins are found by name prefix, so these must be skipped by name;
+# switch to an entry-point group if more non-plugin packages appear.
+_NOT_PLUGINS = frozenset({"dataclean-core", "dataclean-cli"})
 
 
 @checked
@@ -30,11 +35,17 @@ class PluginLoader:
     """
 
     def find_plugins(self) -> set[str]:
-        """Return the distribution names of all installed ``dataclean-*`` packages.
+        """Return the distribution names of all installed ``dataclean-*`` plugins.
+
+        The core and the CLI share the ``dataclean-`` prefix but are not
+        plugins, so they are left out.
 
         Example:
-            >>> "dataclean-pandas" in PluginLoader().find_plugins()
+            >>> plugins = PluginLoader().find_plugins()
+            >>> "dataclean-pandas" in plugins
             True
+            >>> "dataclean-core" in plugins
+            False
         """
 
         # Get all installed distributions
@@ -45,6 +56,7 @@ class PluginLoader:
             dist.metadata["Name"]
             for dist in installed_packages
             if dist.metadata["Name"].startswith("dataclean-")
+            and dist.metadata["Name"] not in _NOT_PLUGINS
         }
 
         return dataclean_packages

@@ -33,7 +33,7 @@ tasks:
     build:src:
         desc: Build the source code
         cmds:
-            - uv build --no-create-gitignore --clear --out-dir build/src
+            - uv build --all-packages --no-create-gitignore --clear --out-dir build/src
 
     deploy:docs:
         desc: "Build the docs"
@@ -327,13 +327,15 @@ tasks:
     check:deps:
         desc: Check each Python package's declared dependencies against its imports using deptry
         cmds:
-            - uv run deptry .
             - for:
-                - dataclean-cch-crm
-                - dataclean-databricks
-                - dataclean-ibis
-                - dataclean-pandas
-              cmd: uv run --directory plugins/{{.ITEM}} deptry .
+                - core
+                - cli
+                - plugins/dataclean-cch-crm
+                - plugins/dataclean-databricks
+                - plugins/dataclean-ibis
+                - plugins/dataclean-pandas
+                - plugins/dataclean-polars
+              cmd: uv run --directory {{.ITEM}} deptry .
 
     # =========================================================================
     # Github Actions (zizmor)
@@ -387,84 +389,96 @@ tasks:
         desc: Run the test suite
         cmds:
             - task: test:core
+            - task: test:cli
             - task: test:pandas
+            - task: test:polars
             - task: test:pyspark
             - task: test:ibis
 
     test:core:
         desc: run the test suite
         cmds:
-            - uv run pytest tests --doctest-modules src/dataclean
+            - uv run pytest core/tests --doctest-modules core/src/dataclean
+
+    test:cli:
+        desc: Run the CLI tests
+        cmds:
+            - uv run pytest cli/tests
 
     test:cov:
         desc: Run the core tests with a coverage report
         cmds:
-            - uv run pytest tests --cov=src/dataclean --cov-report=term-missing
+            - uv run pytest core/tests --cov=core/src/dataclean --cov-report=term-missing
 
     test:cleaners:
         desc: Run tests for the cleaners
         cmds:
-            - uv run pytest tests/cleaners/
+            - uv run pytest core/tests/cleaners/
 
     test:phone:
         desc: Run tests for the phone cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_phone_cleaner.py
+            - uv run pytest core/tests/cleaners/test_phone_cleaner.py
 
     test:email:
         desc: Run tests for the email cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_email_cleaner.py
+            - uv run pytest core/tests/cleaners/test_email_cleaner.py
 
     test:bool:
         desc: Run tests for the bool cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_bool_cleaner.py
+            - uv run pytest core/tests/cleaners/test_bool_cleaner.py
 
     test:enum:
         desc: Run tests for the enum cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_enum_cleaner.py
+            - uv run pytest core/tests/cleaners/test_enum_cleaner.py
 
     test:gender:
         desc: Run tests for the gender cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_gender_cleaner.py
+            - uv run pytest core/tests/cleaners/test_gender_cleaner.py
 
     test:num:
         desc: Run tests for the num cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_num_cleaner.py
+            - uv run pytest core/tests/cleaners/test_num_cleaner.py
 
     test:text:
         desc: Run tests for the text cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_text_cleaner.py
+            - uv run pytest core/tests/cleaners/test_text_cleaner.py
 
     test:datetime:
         desc: Run tests for the datetime cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_datetime_cleaner.py
+            - uv run pytest core/tests/cleaners/test_datetime_cleaner.py
 
     test:country:
         desc: Run tests for the country cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_country_cleaner.py
+            - uv run pytest core/tests/cleaners/test_country_cleaner.py
 
     test:uuid:
         desc: Run tests for the uuid cleaner
         cmds:
-            - uv run pytest tests/cleaners/test_uuid_cleaner.py
+            - uv run pytest core/tests/cleaners/test_uuid_cleaner.py
 
     test:paths:
         desc: Run tests for the paths
         cmds:
-            - uv run pytest tests/test_paths.py
+            - uv run pytest core/tests/test_paths.py
 
     test:pandas:
         desc: Run tests for the pandas engine
         cmds:
             - uv run pytest plugins/dataclean-pandas/tests/
+
+    test:polars:
+        desc: Run tests for the polars engine
+        cmds:
+            - uv run pytest plugins/dataclean-polars/tests/
 
     test:pyspark:
         desc: Run tests for the pyspark engine

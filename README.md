@@ -7,29 +7,39 @@
 
 Automatic cleaning of messy tabular data. `dataclean` looks at each column's
 name and values, picks a cleaner for it (email, phone, country, date, name,
-address and more), and fixes the values in place. It runs on pandas, ibis and
-PySpark (Databricks) through small engine plugins.
+address and more), and fixes the values in place. It runs on Polars, pandas,
+ibis and PySpark (Databricks) through small engine plugins, with Polars
+included by default.
 
 ## Install
 
-`dataclean` is not on PyPI yet, so install it straight from GitHub. The core
-package has the cleaners and the pipeline. Add the plugin for your dataframe
-library (plugins live in `plugins/` of the same repo):
+`dataclean` is not on PyPI yet, so install it straight from GitHub with `uv`.
+The `dataclean` package brings the core (cleaners and pipeline), the
+`dataclean` command and the Polars engine:
 
 ```sh
 uv pip install "dataclean @ git+https://github.com/chetansinghsajwan/dataclean"
+```
+
+Add a plugin for another dataframe library (plugins live in `plugins/` of the
+same repo):
+
+```sh
 uv pip install "dataclean-pandas @ git+https://github.com/chetansinghsajwan/dataclean#subdirectory=plugins/dataclean-pandas"
 ```
 
-With plain `pip`, drop `uv`. In a `uv` project, add them as dependencies:
+In a `uv` project, add them as dependencies:
 
 ```sh
 uv add "dataclean @ git+https://github.com/chetansinghsajwan/dataclean"
 uv add "dataclean-pandas @ git+https://github.com/chetansinghsajwan/dataclean#subdirectory=plugins/dataclean-pandas"
 ```
 
-For PySpark and Unity Catalog, use `plugins/dataclean-databricks` instead.
-Add `@<tag-or-commit>` after the repo URL to pin a version.
+Use `uv`, not plain `pip`: the packages find each other in the repo through
+`uv` workspace sources, which `pip` ignores. For only the core without Polars or
+the CLI, install `dataclean-core` (`#subdirectory=core`). For PySpark and Unity
+Catalog, add `plugins/dataclean-databricks`. Add `@<tag-or-commit>` after the
+repo URL to pin a version.
 
 ## Quickstart
 
@@ -100,9 +110,10 @@ dataclean clean "data/raw/*.csv" "out/*.csv" --col contact=EmailCleaner --ignore
 dataclean.clean_paths(["data/raw/*.csv"], write_path="data/clean/*.csv")
 ```
 
-Paths take a scheme prefix that picks the catalog: `path:` or `pandas:` for
-local files (no prefix also means local), `ibis:` for ibis, and `databricks:`
-for Unity Catalog tables. Use `--dry-run` to see what a run would touch without
+Paths take a scheme prefix that picks the catalog: `path:`, `fs:` or `polars:`
+for local files read with the `dataclean-polars` plugin (no prefix also
+means local), `pandas:` for local files read with pandas, `ibis:` for ibis, and
+`databricks:` for Unity Catalog tables. Use `--dry-run` to see what a run would touch without
 reading or writing anything.
 
 ## Databricks
