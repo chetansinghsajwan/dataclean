@@ -36,6 +36,7 @@
     },
     "[yaml]": {
         "editor.defaultFormatter": "jkillian.custom-local-formatters",
+        "editor.tabSize": 2,
     },
     "[nix]": {
         "editor.defaultFormatter": "jkillian.custom-local-formatters",

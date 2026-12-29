@@ -2,491 +2,488 @@
 version: "3"
 
 tasks:
-    # =========================================================================
-    # Setup tasks
-    # =========================================================================
-
-    setup:
-        desc: Setup project config and dependencies
-        cmds:
-            - unset JAVA_HOME
-            - cmd: git config --local --unset include.path || [ $? -eq 5 ]
-              if: "[ \"$CI\" != \"true\" ]"
-            - cmd: git config --local include.path ../.gitconfig
-              if: "[ \"$CI\" != \"true\" ]"
-            - cmd: rm -rf .git/hooks && hk install
-              if: "[ \"$CI\" != \"true\" ]"
-            - cmd: uv sync --all-extras
-              if: "[ \"$CI\" != \"true\" ]"
-            - cmd: uv sync --frozen --all-extras
-              if: "[ \"$CI\" = \"true\" ]"
-
-    # =========================================================================
-    # Build and deploy tasks
-    # =========================================================================
-
-    build:
-        desc: Build everything
-        cmds:
-            - task: build:src
-
-    build:src:
-        desc: Build the source code
-        cmds:
-            - uv build --all-packages --no-create-gitignore --clear --out-dir build/src
-
-    deploy:docs:
-        desc: "Build the docs"
-        cmds:
-            - git fetch origin gh-pages --depth=1 || true
-            - uv run mike deploy {{.VERSION}} latest --update-aliases --push
-
-    serve:docs:
-        desc: "Build and serve the docs on localhost"
-        cmds:
-            - uv run mike serve
-
-    # =========================================================================
-    # Cleaning tasks
-    # =========================================================================
-
-    clean:
-        desc: Clean the project
-        cmds:
-            - task: clean:env
-            - task: clean:src
-            - task: clean:cache
-            - task: clean:docs
-
-    clean:env:
-        desc: Clean the env
-        cmds:
-            - rm -rf .venv
-            - rm -rf .direnv
-
-    clean:src:
-        desc: Clean the source build
-        cmds:
-            - rm -rf build/src
-
-    clean:cache:
-        desc: Clean the cache
-        cmds:
-            - rm -rf .cache .pytest_cache .ruff_cache .rumdl_cache
-            - find . -type d -name "__pycache__" -exec rm -rf {} +
-
-    clean:docs:
-        desc: Clean the docs
-        cmds:
-            - rm -rf build/docs site
-
-    clean:logs:
-        desc: Clean the logs
-        cmds:
-            - rm -rf .logs *.log **/*.log
-
-    # =========================================================================
-    # Format, check and fix
-    # =========================================================================
-    fmt:
-        desc: Format all file sets across the project
-        cmds:
-            - task: fmt:py
-            - task: fmt:sh
-            - task: fmt:nix
-            - task: fmt:json
-            - task: fmt:yaml
-            - task: fmt:toml
-            - task: fmt:md
-
-    check:
-        desc: Lint all file sets across the project
-        cmds:
-            - task: check:py
-            - task: check:sh
-            - task: check:nix
-            - task: check:json
-            - task: check:yaml
-            - task: check:toml
-            - task: check:md
-            - task: check:gha
-            - task: check:deps
-
-    ck:
-        desc: Alias to check
-        cmds:
-            - task: check
-
-    fix:
-        desc: Lint and auto-fix all file sets across the project — safe fixes only
-        cmds:
-            - task: fix:py
-            - task: fix:sh
-            - task: fix:nix
-            - task: fix:json
-            - task: fix:yaml
-            - task: fix:toml
-            - task: fix:md
-
-    fix:unsafe:
-        desc: Lint and auto-fix all file sets across the project, including unsafe fixes
-        cmds:
-            - task: fix:py:unsafe
-            - task: fix:sh
-            - task: fix:nix
-            - task: fix:json
-            - task: fix:yaml
-            - task: fix:toml
-            - task: fix:md
-
-    # =========================================================================
-    # YAML (yamlfmt)
-    # =========================================================================
-
-    fmt:yaml:
-        desc: Format YAML files using yamlfmt (pass paths as args; defaults to all files)
-        cmds:
-            - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
-
-    fmt:yaml:stdio:
-        desc: Format YAML files using yamlfmt from stdio
-        cmds:
-            - yamlfmt -conf .config/yamlfmt.yml -
-
-    check:yaml:
-        desc: Lint YAML files using yamlfmt (pass paths as args; defaults to all files)
-        cmds:
-            - yamlfmt -conf .config/yamlfmt.yml -lint {{.CLI_ARGS | default "."}}
-
-    fix:yaml:
-        desc: Lint and auto-fix YAML files using yamlfmt (pass paths as args; defaults to all files)
-        cmds:
-            - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # TOML (taplo)
-    # =========================================================================
-
-    fmt:toml:
-        desc: Format TOML files using taplo (pass paths as args; defaults to all tracked/untracked files)
-        cmds:
-            - taplo fmt
-
-    fmt:toml:stdio:
-        desc: Format TOML files using taplo from stdio
-        cmds:
-            - taplo fmt -
-
-    check:toml:
-        desc: Lint TOML files using taplo (pass paths as args; defaults to all tracked/untracked files)
-        cmds:
-            - taplo check
-
-    fix:toml:
-        desc: Lint and auto-fix TOML files using taplo (pass paths as args; defaults to all tracked/untracked
-            files)
-        cmds:
-            - taplo fmt
-
-    # =========================================================================
-    # Markdown (rumdl)
-    # =========================================================================
-    fmt:md:
-        desc: Format Markdown files using rumdl (pass paths as args; defaults to all files)
-        cmds:
-            # Format python blocks in md code
-            - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "**/*.md"}} --preview --exclude
-              *.py,*.pyi,*ipynb
-
-            - rumdl fmt --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
-
-    fmt:md:stdio:
-        desc: Format Markdown files using rumdl from stdio
-        cmds:
-            - rumdl fmt --config .config/rumdl.toml --stdin
-
-    check:md:
-        desc: Lint Markdown files using rumdl (pass paths as args; defaults to all files)
-        cmds:
-            - rumdl check --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
-
-    fix:md:
-        desc: Lint and auto-fix Markdown files using rumdl (pass paths as args; defaults to all files)
-        cmds:
-            - rumdl check --config .config/rumdl.toml --fix {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # Shell / Bash (shuck)
-    # =========================================================================
-    fmt:sh:
-        desc: Format Shell scripts using shuck (pass paths as args; defaults to all files)
-        cmds:
-            - shuck format --config .config/shuck.toml {{.CLI_ARGS | default "."}}
-
-    fmt:sh:stdio:
-        desc: Format Shell scripts using shuck from stdio
-        cmds:
-            - shuck format --config .config/shuck.toml -
-
-    check:sh:
-        desc: Lint Shell scripts using shuck (pass paths as args; defaults to all files)
-        cmds:
-            - shuck check --config .config/shuck.toml {{.CLI_ARGS | default "."}}
-
-    fix:sh:
-        desc: Lint and auto-fix Shell scripts using shuck (pass paths as args; defaults to all files)
-        cmds:
-            - shuck check --config .config/shuck.toml --fix {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # JSON / JSONC (biome)
-    # =========================================================================
-    fmt:json:
-        desc: Format JSON and JSONC files using biome (pass paths as args; defaults to all files)
-        cmds:
-            - biome format --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
-
-    fmt:json:stdio:
-        desc: Format JSON and JSONC files using biome from stdio
-        cmds:
-            - biome format --stdin-file-path a.jsonc
-
-    check:json:
-        desc: Lint JSON and JSONC files using biome (pass paths as args; defaults to all files)
-        cmds:
-            - biome lint --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
-
-    fix:json:
-        desc: Lint and auto-fix JSON and JSONC files using biome (pass paths as args; defaults to all
-            files)
-        cmds:
-            - biome check --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # Python (ruff)
-    # =========================================================================
-    fmt:py:
-        desc: Format .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
-        cmds:
-            - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "."}}
-
-    fmt:py:stdio:
-        desc: Format .py, .pyi and .ipynb files using ruff from stdio
-        cmds:
-            - ruff format --config .config/ruff.toml -
-
-    check:py:
-        desc: Lint .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
-        cmds:
-            - ruff check --config .config/ruff.toml {{.CLI_ARGS | default "."}}
-            - ty check {{.CLI_ARGS | default "."}}
-
-    fix:py:
-        desc: Lint and auto-fix .py, .pyi and .ipynb files using ruff — safe fixes only (pass paths as
-            args; defaults to all files)
-        cmds:
-            - ruff check --config .config/ruff.toml --fix {{.CLI_ARGS | default "."}}
-            - ty check --fix {{.CLI_ARGS | default "."}}
-
-    fix:py:unsafe:
-        desc: Lint and auto-fix .py, .pyi and .ipynb files using ruff, including unsafe fixes (pass paths
-            as args; defaults to all files)
-        prompt: This applies unsafe fixes that may change behavior — continue?
-        cmds:
-            - ruff check --config .config/ruff.toml --fix --unsafe-fixes {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # Nix (nixfmt, statix, deadnix)
-    # =========================================================================
-
-    fmt:nix:
-        desc: Format .nix files using nixfmt (pass paths as args; defaults to all files)
-        cmds:
-            - nixfmt {{.CLI_ARGS | default "."}}
-
-    fmt:nix:stdio:
-        desc: Format .nix files using nixfmt from stdio
-        cmds:
-            - nixfmt -
-
-    check:nix:
-        desc: Lint .nix files using statix and deadnix (pass paths as args; defaults to all files)
-        cmds:
-            - statix check {{.CLI_ARGS | default "."}}
-            - deadnix {{.CLI_ARGS | default "."}}
-
-    fix:nix:
-        desc: Lint and auto-fix .nix files using statix and deadnix (pass paths as args; defaults to all
-            files)
-        cmds:
-            - statix fix {{.CLI_ARGS | default "."}}
-            - deadnix --edit {{.CLI_ARGS | default "."}}
-
-    # =========================================================================
-    # Python dependencies (deptry)
-    # =========================================================================
-    check:deps:
-        desc: Check each Python package's declared dependencies against its imports using deptry
-        cmds:
-            - for:
-                - core
-                - cli
-                - plugins/dataclean-cch-crm
-                - plugins/dataclean-databricks
-                - plugins/dataclean-ibis
-                - plugins/dataclean-pandas
-                - plugins/dataclean-polars
-              cmd: uv run --directory {{.ITEM}} deptry .
-
-    # =========================================================================
-    # Github Actions (zizmor)
-    # =========================================================================
-    check:gha:
-        desc: Check GitHub Actions workflows for security issues using zizmor (pass paths as args; defaults
-            to .github/workflows/)
-        cmds:
-            - zizmor {{.CLI_ARGS | default ".github/workflows/"}}
-
-    # =========================================================================
-    # Security
-    # =========================================================================
-    scan:
-        desc: Run vulnerability scanner
-        cmds:
-            - |
-              EXIT_CODE=0
-
-              # Fail with exit code 1 in CI mode
-              [ "$TF_BUILD" = "True" ] && EXIT_CODE=1
-
-              trivy fs --config .config/trivy.yaml --scanners vuln,secret,misconfig,license --severity HIGH,CRITICAL --exit-code $EXIT_CODE .
-
-    # =========================================================================
-    # Tests
-    # =========================================================================
-
-    test:cicd:
-        desc: Run CI/CD checks
-        cmds:
-            - task: test:cicd:release
-            - task: test:cicd:tests
-
-    test:cicd:release:
-        desc: Run CI/CD checks for release
-        cmds:
-            - act --workflows ./.github/workflows/release.yml
-
-    test:cicd:tests:
-        desc: Run CI/CD checks for tests
-        cmds:
-            - act --workflows ./.github/workflows/tests.yml
-
-    test:cicd:push-release-tag:
-        desc: Run CI/CD checks for pushing
-        cmds:
-            - act push --env GITHUB_REF=refs/tags/v1.0.0
-
-    test:
-        desc: Run the test suite
-        cmds:
-            - task: test:core
-            - task: test:cli
-            - task: test:pandas
-            - task: test:polars
-            - task: test:pyspark
-            - task: test:ibis
-
-    test:core:
-        desc: run the test suite
-        cmds:
-            - uv run pytest core/tests --doctest-modules core/src/dataclean
-
-    test:cli:
-        desc: Run the CLI tests
-        cmds:
-            - uv run pytest cli/tests
-
-    test:cov:
-        desc: Run the core tests with a coverage report
-        cmds:
-            - uv run pytest core/tests --cov=core/src/dataclean --cov-report=term-missing
-
-    test:cleaners:
-        desc: Run tests for the cleaners
-        cmds:
-            - uv run pytest core/tests/cleaners/
-
-    test:phone:
-        desc: Run tests for the phone cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_phone_cleaner.py
-
-    test:email:
-        desc: Run tests for the email cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_email_cleaner.py
-
-    test:bool:
-        desc: Run tests for the bool cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_bool_cleaner.py
-
-    test:enum:
-        desc: Run tests for the enum cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_enum_cleaner.py
-
-    test:gender:
-        desc: Run tests for the gender cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_gender_cleaner.py
-
-    test:num:
-        desc: Run tests for the num cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_num_cleaner.py
-
-    test:text:
-        desc: Run tests for the text cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_text_cleaner.py
-
-    test:datetime:
-        desc: Run tests for the datetime cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_datetime_cleaner.py
-
-    test:country:
-        desc: Run tests for the country cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_country_cleaner.py
-
-    test:uuid:
-        desc: Run tests for the uuid cleaner
-        cmds:
-            - uv run pytest core/tests/cleaners/test_uuid_cleaner.py
-
-    test:paths:
-        desc: Run tests for the paths
-        cmds:
-            - uv run pytest core/tests/test_paths.py
-
-    test:pandas:
-        desc: Run tests for the pandas engine
-        cmds:
-            - uv run pytest plugins/dataclean-pandas/tests/
-
-    test:polars:
-        desc: Run tests for the polars engine
-        cmds:
-            - uv run pytest plugins/dataclean-polars/tests/
-
-    test:pyspark:
-        desc: Run tests for the pyspark engine
-        cmds:
-            - uv run pytest plugins/dataclean-databricks/tests/
-
-    test:ibis:
-        desc: Run tests for the ibis engine
-        cmds:
-            - uv run pytest plugins/dataclean-ibis/tests/
+  # =========================================================================
+  # Setup tasks
+  # =========================================================================
+
+  setup:
+    desc: Setup project config and dependencies
+    cmds:
+      - unset JAVA_HOME
+      - cmd: git config --local --unset include.path || [ $? -eq 5 ]
+        if: "[ \"$CI\" != \"true\" ]"
+      - cmd: git config --local include.path ../.gitconfig
+        if: "[ \"$CI\" != \"true\" ]"
+      - cmd: rm -rf .git/hooks && hk install
+        if: "[ \"$CI\" != \"true\" ]"
+      - cmd: uv sync --all-extras
+        if: "[ \"$CI\" != \"true\" ]"
+      - cmd: uv sync --frozen --all-extras
+        if: "[ \"$CI\" = \"true\" ]"
+
+  # =========================================================================
+  # Build and deploy tasks
+  # =========================================================================
+
+  build:
+    desc: Build everything
+    cmds:
+      - task: build:src
+
+  build:src:
+    desc: Build the source code
+    cmds:
+      - uv build --all-packages --no-create-gitignore --clear --out-dir build/src
+
+  deploy:docs:
+    desc: "Build the docs"
+    cmds:
+      - git fetch origin gh-pages --depth=1 || true
+      - uv run mike deploy {{.VERSION}} latest --update-aliases --push
+
+  serve:docs:
+    desc: "Build and serve the docs on localhost"
+    cmds:
+      - uv run mike serve
+
+  # =========================================================================
+  # Cleaning tasks
+  # =========================================================================
+
+  clean:
+    desc: Clean the project
+    cmds:
+      - task: clean:env
+      - task: clean:src
+      - task: clean:cache
+      - task: clean:docs
+
+  clean:env:
+    desc: Clean the env
+    cmds:
+      - rm -rf .venv
+      - rm -rf .direnv
+
+  clean:src:
+    desc: Clean the source build
+    cmds:
+      - rm -rf build/src
+
+  clean:cache:
+    desc: Clean the cache
+    cmds:
+      - rm -rf .cache .pytest_cache .ruff_cache .rumdl_cache
+      - find . -type d -name "__pycache__" -exec rm -rf {} +
+
+  clean:docs:
+    desc: Clean the docs
+    cmds:
+      - rm -rf build/docs site
+
+  clean:logs:
+    desc: Clean the logs
+    cmds:
+      - rm -rf .logs *.log **/*.log
+
+  # =========================================================================
+  # Format, check and fix
+  # =========================================================================
+  fmt:
+    desc: Format all file sets across the project
+    cmds:
+      - task: fmt:py
+      - task: fmt:sh
+      - task: fmt:nix
+      - task: fmt:json
+      - task: fmt:yaml
+      - task: fmt:toml
+      - task: fmt:md
+
+  check:
+    desc: Lint all file sets across the project
+    cmds:
+      - task: check:py
+      - task: check:sh
+      - task: check:nix
+      - task: check:json
+      - task: check:yaml
+      - task: check:toml
+      - task: check:md
+      - task: check:gha
+      - task: check:deps
+
+  ck:
+    desc: Alias to check
+    cmds:
+      - task: check
+
+  fix:
+    desc: Lint and auto-fix all file sets across the project — safe fixes only
+    cmds:
+      - task: fix:py
+      - task: fix:sh
+      - task: fix:nix
+      - task: fix:json
+      - task: fix:yaml
+      - task: fix:toml
+      - task: fix:md
+
+  fix:unsafe:
+    desc: Lint and auto-fix all file sets across the project, including unsafe fixes
+    cmds:
+      - task: fix:py:unsafe
+      - task: fix:sh
+      - task: fix:nix
+      - task: fix:json
+      - task: fix:yaml
+      - task: fix:toml
+      - task: fix:md
+
+  # =========================================================================
+  # YAML (yamlfmt)
+  # =========================================================================
+
+  fmt:yaml:
+    desc: Format YAML files using yamlfmt (pass paths as args; defaults to all files)
+    cmds:
+      - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
+
+  fmt:yaml:stdio:
+    desc: Format YAML files using yamlfmt from stdio
+    cmds:
+      - yamlfmt -conf .config/yamlfmt.yml -
+
+  check:yaml:
+    desc: Lint YAML files using yamlfmt (pass paths as args; defaults to all files)
+    cmds:
+      - yamlfmt -conf .config/yamlfmt.yml -lint {{.CLI_ARGS | default "."}}
+
+  fix:yaml:
+    desc: Lint and auto-fix YAML files using yamlfmt (pass paths as args; defaults to all files)
+    cmds:
+      - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # TOML (taplo)
+  # =========================================================================
+
+  fmt:toml:
+    desc: Format TOML files using taplo (pass paths as args; defaults to all tracked/untracked files)
+    cmds:
+      - taplo fmt
+
+  fmt:toml:stdio:
+    desc: Format TOML files using taplo from stdio
+    cmds:
+      - taplo fmt -
+
+  check:toml:
+    desc: Lint TOML files using taplo (pass paths as args; defaults to all tracked/untracked files)
+    cmds:
+      - taplo check
+
+  fix:toml:
+    desc: Lint and auto-fix TOML files using taplo (pass paths as args; defaults to all tracked/untracked
+      files)
+    cmds:
+      - taplo fmt
+
+  # =========================================================================
+  # Markdown (rumdl)
+  # =========================================================================
+  fmt:md:
+    desc: Format Markdown files using rumdl (pass paths as args; defaults to all files)
+    cmds:
+      # Format python blocks in md code
+      - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "**/*.md"}} --preview --exclude *.py,*.pyi,*ipynb
+
+      - rumdl fmt --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
+
+  fmt:md:stdio:
+    desc: Format Markdown files using rumdl from stdio
+    cmds:
+      - rumdl fmt --config .config/rumdl.toml --stdin
+
+  check:md:
+    desc: Lint Markdown files using rumdl (pass paths as args; defaults to all files)
+    cmds:
+      - rumdl check --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
+
+  fix:md:
+    desc: Lint and auto-fix Markdown files using rumdl (pass paths as args; defaults to all files)
+    cmds:
+      - rumdl check --config .config/rumdl.toml --fix {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # Shell / Bash (shuck)
+  # =========================================================================
+  fmt:sh:
+    desc: Format Shell scripts using shuck (pass paths as args; defaults to all files)
+    cmds:
+      - shuck format --config .config/shuck.toml {{.CLI_ARGS | default "."}}
+
+  fmt:sh:stdio:
+    desc: Format Shell scripts using shuck from stdio
+    cmds:
+      - shuck format --config .config/shuck.toml -
+
+  check:sh:
+    desc: Lint Shell scripts using shuck (pass paths as args; defaults to all files)
+    cmds:
+      - shuck check --config .config/shuck.toml {{.CLI_ARGS | default "."}}
+
+  fix:sh:
+    desc: Lint and auto-fix Shell scripts using shuck (pass paths as args; defaults to all files)
+    cmds:
+      - shuck check --config .config/shuck.toml --fix {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # JSON / JSONC (biome)
+  # =========================================================================
+  fmt:json:
+    desc: Format JSON and JSONC files using biome (pass paths as args; defaults to all files)
+    cmds:
+      - biome format --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
+
+  fmt:json:stdio:
+    desc: Format JSON and JSONC files using biome from stdio
+    cmds:
+      - biome format --stdin-file-path a.jsonc
+
+  check:json:
+    desc: Lint JSON and JSONC files using biome (pass paths as args; defaults to all files)
+    cmds:
+      - biome lint --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
+
+  fix:json:
+    desc: Lint and auto-fix JSON and JSONC files using biome (pass paths as args; defaults to all files)
+    cmds:
+      - biome check --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # Python (ruff)
+  # =========================================================================
+  fmt:py:
+    desc: Format .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
+    cmds:
+      - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "."}}
+
+  fmt:py:stdio:
+    desc: Format .py, .pyi and .ipynb files using ruff from stdio
+    cmds:
+      - ruff format --config .config/ruff.toml -
+
+  check:py:
+    desc: Lint .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
+    cmds:
+      - ruff check --config .config/ruff.toml {{.CLI_ARGS | default "."}}
+      - ty check {{.CLI_ARGS | default "."}}
+
+  fix:py:
+    desc: Lint and auto-fix .py, .pyi and .ipynb files using ruff — safe fixes only (pass paths as args;
+      defaults to all files)
+    cmds:
+      - ruff check --config .config/ruff.toml --fix {{.CLI_ARGS | default "."}}
+      - ty check --fix {{.CLI_ARGS | default "."}}
+
+  fix:py:unsafe:
+    desc: Lint and auto-fix .py, .pyi and .ipynb files using ruff, including unsafe fixes (pass paths
+      as args; defaults to all files)
+    prompt: This applies unsafe fixes that may change behavior — continue?
+    cmds:
+      - ruff check --config .config/ruff.toml --fix --unsafe-fixes {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # Nix (nixfmt, statix, deadnix)
+  # =========================================================================
+
+  fmt:nix:
+    desc: Format .nix files using nixfmt (pass paths as args; defaults to all files)
+    cmds:
+      - nixfmt {{.CLI_ARGS | default "."}}
+
+  fmt:nix:stdio:
+    desc: Format .nix files using nixfmt from stdio
+    cmds:
+      - nixfmt -
+
+  check:nix:
+    desc: Lint .nix files using statix and deadnix (pass paths as args; defaults to all files)
+    cmds:
+      - statix check {{.CLI_ARGS | default "."}}
+      - deadnix {{.CLI_ARGS | default "."}}
+
+  fix:nix:
+    desc: Lint and auto-fix .nix files using statix and deadnix (pass paths as args; defaults to all files)
+    cmds:
+      - statix fix {{.CLI_ARGS | default "."}}
+      - deadnix --edit {{.CLI_ARGS | default "."}}
+
+  # =========================================================================
+  # Python dependencies (deptry)
+  # =========================================================================
+  check:deps:
+    desc: Check each Python package's declared dependencies against its imports using deptry
+    cmds:
+      - for:
+          - core
+          - cli
+          - plugins/dataclean-cch-crm
+          - plugins/dataclean-databricks
+          - plugins/dataclean-ibis
+          - plugins/dataclean-pandas
+          - plugins/dataclean-polars
+        cmd: uv run --directory {{.ITEM}} deptry .
+
+  # =========================================================================
+  # Github Actions (zizmor)
+  # =========================================================================
+  check:gha:
+    desc: Check GitHub Actions workflows for security issues using zizmor (pass paths as args; defaults
+      to .github/workflows/)
+    cmds:
+      - zizmor {{.CLI_ARGS | default ".github/workflows/"}}
+
+  # =========================================================================
+  # Security
+  # =========================================================================
+  scan:
+    desc: Run vulnerability scanner
+    cmds:
+      - |
+        EXIT_CODE=0
+
+        # Fail with exit code 1 in CI mode
+        [ "$TF_BUILD" = "True" ] && EXIT_CODE=1
+
+        trivy fs --config .config/trivy.yaml --scanners vuln,secret,misconfig,license --severity HIGH,CRITICAL --exit-code $EXIT_CODE .
+
+  # =========================================================================
+  # Tests
+  # =========================================================================
+
+  test:cicd:
+    desc: Run CI/CD checks
+    cmds:
+      - task: test:cicd:release
+      - task: test:cicd:tests
+
+  test:cicd:release:
+    desc: Run CI/CD checks for release
+    cmds:
+      - act --workflows ./.github/workflows/release.yml
+
+  test:cicd:tests:
+    desc: Run CI/CD checks for tests
+    cmds:
+      - act --workflows ./.github/workflows/tests.yml
+
+  test:cicd:push-release-tag:
+    desc: Run CI/CD checks for pushing
+    cmds:
+      - act push --env GITHUB_REF=refs/tags/v1.0.0
+
+  test:
+    desc: Run the test suite
+    cmds:
+      - task: test:core
+      - task: test:cli
+      - task: test:pandas
+      - task: test:polars
+      - task: test:pyspark
+      - task: test:ibis
+
+  test:core:
+    desc: run the test suite
+    cmds:
+      - uv run pytest core/tests --doctest-modules core/src/dataclean
+
+  test:cli:
+    desc: Run the CLI tests
+    cmds:
+      - uv run pytest cli/tests
+
+  test:cov:
+    desc: Run the core tests with a coverage report
+    cmds:
+      - uv run pytest core/tests --cov=core/src/dataclean --cov-report=term-missing
+
+  test:cleaners:
+    desc: Run tests for the cleaners
+    cmds:
+      - uv run pytest core/tests/cleaners/
+
+  test:phone:
+    desc: Run tests for the phone cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_phone_cleaner.py
+
+  test:email:
+    desc: Run tests for the email cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_email_cleaner.py
+
+  test:bool:
+    desc: Run tests for the bool cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_bool_cleaner.py
+
+  test:enum:
+    desc: Run tests for the enum cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_enum_cleaner.py
+
+  test:gender:
+    desc: Run tests for the gender cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_gender_cleaner.py
+
+  test:num:
+    desc: Run tests for the num cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_num_cleaner.py
+
+  test:text:
+    desc: Run tests for the text cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_text_cleaner.py
+
+  test:datetime:
+    desc: Run tests for the datetime cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_datetime_cleaner.py
+
+  test:country:
+    desc: Run tests for the country cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_country_cleaner.py
+
+  test:uuid:
+    desc: Run tests for the uuid cleaner
+    cmds:
+      - uv run pytest core/tests/cleaners/test_uuid_cleaner.py
+
+  test:paths:
+    desc: Run tests for the paths
+    cmds:
+      - uv run pytest core/tests/test_paths.py
+
+  test:pandas:
+    desc: Run tests for the pandas engine
+    cmds:
+      - uv run pytest plugins/dataclean-pandas/tests/
+
+  test:polars:
+    desc: Run tests for the polars engine
+    cmds:
+      - uv run pytest plugins/dataclean-polars/tests/
+
+  test:pyspark:
+    desc: Run tests for the pyspark engine
+    cmds:
+      - uv run pytest plugins/dataclean-databricks/tests/
+
+  test:ibis:
+    desc: Run tests for the ibis engine
+    cmds:
+      - uv run pytest plugins/dataclean-ibis/tests/

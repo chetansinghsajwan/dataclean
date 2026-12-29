@@ -3,45 +3,45 @@ site_dir: "build/docs"
 docs_dir: "docs"
 
 theme:
-    name: readthedocs
-    highlightjs: true
-    fail_on_warning: false
+  name: readthedocs
+  highlightjs: true
+  fail_on_warning: false
 
 markdown_extensions:
-    - admonition
-    - tables
+  - admonition
+  - tables
 
 extra:
-    version:
-        provider: mike
-        default: latest
+  version:
+    provider: mike
+    default: latest
 
 nav:
-    - Home: index.md
-    - Getting Started: getting-started.md
-    - Concepts: concepts.md
-    - Cleaners:
-        - Built-in Cleaners: cleaners.md
-        - Writing a Custom Cleaner: custom-cleaners.md
-    - Engines, Catalogs & Plugins: plugins.md
-    - Configuration: configuration.md
-    - Roadmap: rust-migrate-plan.md
-    - First Release Plan: release-plan.md
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Concepts: concepts.md
+  - Cleaners:
+      - Built-in Cleaners: cleaners.md
+      - Writing a Custom Cleaner: custom-cleaners.md
+  - Engines, Catalogs & Plugins: plugins.md
+  - Configuration: configuration.md
+  - Roadmap: rust-migrate-plan.md
+  - First Release Plan: release-plan.md
 
 plugins:
-    - search
-    - mkdocstrings:
-        handlers:
-            python:
-                paths:
-                    - core/src
-                    - cli/src
-                options:
-                    show_source: true
-                    show_root_heading: true
-                    show_category_heading: true
-                    inherited_members: true
-                    docstring_style: google
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - core/src
+            - cli/src
+          options:
+            show_source: true
+            show_root_heading: true
+            show_category_heading: true
+            inherited_members: true
+            docstring_style: google
 
-    - mkdocs-autoapi:
-        autoapi_dir: core/src
+  - mkdocs-autoapi:
+      autoapi_dir: core/src

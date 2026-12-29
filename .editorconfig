@@ -1,0 +1,16 @@
+root = true
+
+# 4 spaces everywhere, except YAML, where deep indents are easy to misalign.
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{yml,yaml}]
+indent_size = 2
+
+# nixfmt has no indent option and always writes 2 spaces.
+[*.nix]
+indent_size = 2
