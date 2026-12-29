@@ -16,7 +16,7 @@ _words = ColRenamer().words
 def test_text_cleaner_metadata():
     """The text cleaner should call itself TextCleaner and produce exactly one column
     of strings. Other parts of the pipeline depend on both facts."""
-    from dataclean.engine.dataframe import DataType
+    from dataclean.dataframes.dataframe import DataType
 
     cleaner = TextCleaner()
     assert cleaner.name == "TextCleaner"

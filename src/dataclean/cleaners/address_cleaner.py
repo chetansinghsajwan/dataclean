@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import override
 
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import (
     TEXT_NULL_TOKENS,

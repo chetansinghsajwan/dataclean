@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from dataclean.cleaners import PRIMARY, Cleaner, ColumnRole
 from dataclean.col_renamer import ColRenamer
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import has_words, log_trace
 

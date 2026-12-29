@@ -5,7 +5,7 @@ from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from typing import override
 
-from dataclean.engine.dataframe import DataType
+from dataclean.dataframes.dataframe import DataType
 from dataclean.types import checked
 from dataclean.utils.case import TextCase, convert_to_case
 

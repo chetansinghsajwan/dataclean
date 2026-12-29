@@ -8,7 +8,7 @@ from typing import Any
 from dataclean.cleaners import Cleaner
 from dataclean.col_renamer import ColRenamer
 from dataclean.config import config
-from dataclean.engine import DataFrame, DataWriter
+from dataclean.dataframes import DataFrame, DataWriter
 from dataclean.types import checked
 
 from .assignments import Assignment

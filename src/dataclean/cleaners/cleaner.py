@@ -11,7 +11,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from dataclean.engine.dataframe import DataFrame, DataType
+from dataclean.dataframes.dataframe import DataFrame, DataType
 from dataclean.types import checked
 
 # Canonical input/output key used for single-argument cleaners, so that

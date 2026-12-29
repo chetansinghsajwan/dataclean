@@ -5,7 +5,7 @@ import pytest
 from dataclean_pandas import PandasDataFrame
 
 from dataclean import Cleaner, CountryCleaner, EmailCleaner, config
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.pipeline import Pipeline
 
 

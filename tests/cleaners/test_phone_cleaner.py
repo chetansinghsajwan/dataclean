@@ -16,7 +16,7 @@ _words = ColRenamer().words
 def test_phone_cleaner_metadata():
     """A fresh phone cleaner should hand back one text column and start with no default
     region. We never want it quietly assuming a country the user did not choose."""
-    from dataclean.engine.dataframe import DataType
+    from dataclean.dataframes.dataframe import DataType
 
     cleaner = PhoneCleaner()
     assert cleaner.name == "PhoneCleaner"

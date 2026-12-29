@@ -124,7 +124,7 @@ auto-detection. Two patterns cover almost every case in this codebase:
 ```python
 from typing import override
 from dataclean import Cleaner
-from dataclean.engine.dataframe import DataFrame
+from dataclean.dataframes.dataframe import DataFrame
 
 
 class ScoreCardCleaner(Cleaner):
@@ -141,7 +141,7 @@ API for up to the 100 most frequent distinct non-null values, then scores by
 the frequency-weighted fraction that match:
 
 ```python
-from dataclean.engine.dataframe import Aggregators
+from dataclean.dataframes.dataframe import Aggregators
 
 
 def match_score(self, df: DataFrame, cols: tuple[str, ...]) -> float:

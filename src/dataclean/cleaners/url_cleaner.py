@@ -7,7 +7,7 @@ from enum import StrEnum
 from typing import ClassVar, Literal, override
 from urllib.parse import urlsplit
 
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import (
     has_words,

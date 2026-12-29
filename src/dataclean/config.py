@@ -9,6 +9,7 @@ adapters, and presets used by :func:`dataclean.clean` and
 from dataclasses import dataclass, field
 from typing import Any
 
+from .catalogs import Catalog
 from .cleaners import (
     AddressCleaner,
     BoolCleaner,
@@ -26,7 +27,7 @@ from .cleaners import (
     UuidCleaner,
 )
 from .col_renamer import ColRenamer
-from .engine import Catalog, DataFrame
+from .dataframes import DataFrame
 from .plugins import PluginLoader
 from .preset import Preset
 from .types import checked
@@ -52,15 +53,15 @@ class Config:
         plugin_loader: :class:`~dataclean.plugins.PluginLoader` used to
             discover and load installed plugins, or ``None`` to disable
             plugin loading.
-        dataframe_apis: Registered :class:`~dataclean.engine.DataFrame`
+        dataframe_apis: Registered :class:`~dataclean.dataframes.DataFrame`
             engine adapter types.
         auto_load_plugins: If True, plugins are loaded automatically before
             cleaning. Defaults to True.
-        catalog_types: Registered :class:`~dataclean.engine.Catalog` types.
+        catalog_types: Registered :class:`~dataclean.catalogs.Catalog` types.
             Each path scheme (see ``Catalog.schemes``) belongs to exactly
             one of them.
         presets: Registered :class:`~dataclean.preset.Preset` instances.
-        catalog: The default :class:`~dataclean.engine.Catalog` instance to
+        catalog: The default :class:`~dataclean.catalogs.Catalog` instance to
             use, or ``None`` if none is configured.
         inplace: If True, cleaning operations mutate dataframes in place.
             Defaults to True.
@@ -106,7 +107,7 @@ class Config:
         self.register_cleaner(UuidCleaner())
 
     def register_dataframe(self, api: type[DataFrame]) -> None:
-        """Add a :class:`~dataclean.engine.DataFrame` engine adapter type, if not already present.
+        """Add a :class:`~dataclean.dataframes.DataFrame` engine adapter type, if not already present.
 
         Example:
             >>> from dataclean_pandas import PandasDataFrame
@@ -136,14 +137,14 @@ class Config:
             self.cleaners.append(api)
 
     def register_catalog(self, catalog: type[Catalog]) -> None:
-        """Add a :class:`~dataclean.engine.Catalog` type, if not already present.
+        """Add a :class:`~dataclean.catalogs.Catalog` type, if not already present.
 
         Raises:
             ValueError: If one of the catalog's ``schemes`` is already
                 registered by a different catalog type.
 
         Example:
-            >>> from dataclean.engine import Catalog
+            >>> from dataclean.catalogs import Catalog
             >>> class MemoryCatalog(Catalog):
             ...     schemes = ("memory",)
             ...     def expand_paths(self, paths):

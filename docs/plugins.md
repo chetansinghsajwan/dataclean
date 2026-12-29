@@ -9,7 +9,7 @@ plugin distribution mechanism works, using this repo's own
 
 ## Writing a `DataFrame` engine adapter
 
-Subclass `DataFrame` (`src/dataclean/engine/dataframe.py`) and implement its
+Subclass `DataFrame` (`src/dataclean/dataframes/dataframe.py`) and implement its
 abstract methods against your dataframe library's native API:
 
 - `supports(df) -> bool` (`staticmethod`) — type-detection predicate; this is
@@ -68,7 +68,7 @@ for anything engine-specific that the shared suite doesn't cover.
 
 ## Writing a `Catalog`
 
-A `Catalog` (`src/dataclean/engine/catalog.py`) lets `clean_paths()` discover
+A `Catalog` (`src/dataclean/catalogs/catalog.py`) lets `clean_paths()` discover
 and read/write data without knowing the storage backend:
 
 - `expand_paths(paths) -> set[str]` — expand glob-style and `re:` regex

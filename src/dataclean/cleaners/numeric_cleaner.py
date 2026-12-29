@@ -9,7 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from enum import StrEnum
 from typing import ClassVar, override
 
-from dataclean.engine import DataFrame, DataReader, DataType
+from dataclean.dataframes import DataFrame, DataReader, DataType
 from dataclean.types import checked
 from dataclean.utils import (
     COMMON_NULL_TOKENS,

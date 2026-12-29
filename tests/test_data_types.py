@@ -1,6 +1,6 @@
 """Tests for the engine-agnostic DataType enum."""
 
-from dataclean.engine import DataType
+from dataclean.dataframes import DataType
 
 
 def test_temporal_types_exist_with_lowercase_values() -> None:

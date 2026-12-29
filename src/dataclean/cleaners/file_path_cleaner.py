@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal, override
 
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import has_words, remove_invisible
 

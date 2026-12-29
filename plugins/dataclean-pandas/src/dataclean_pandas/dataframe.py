@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from dataclean import DataFrame, DataReader, DataType, DataWriter
-from dataclean.engine.dataframe import count_output_names
+from dataclean.dataframes.dataframe import count_output_names
 from dataclean.types import checked
 
 

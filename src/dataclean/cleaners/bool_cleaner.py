@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any, ClassVar, override
 
-from dataclean.engine import DataFrame, DataType
+from dataclean.dataframes import DataFrame, DataType
 from dataclean.types import checked
 from dataclean.utils.case import TextCase, convert_to_case
 

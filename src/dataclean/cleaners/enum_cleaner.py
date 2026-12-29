@@ -7,7 +7,7 @@ from typing import Protocol, cast, override, runtime_checkable
 
 from rapidfuzz import fuzz
 
-from dataclean.engine.dataframe import Aggregators, DataFrame, DataType
+from dataclean.dataframes.dataframe import Aggregators, DataFrame, DataType
 from dataclean.types import checked
 from dataclean.utils import (
     ends_with_words,

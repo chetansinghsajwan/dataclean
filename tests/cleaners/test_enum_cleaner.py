@@ -6,7 +6,7 @@ import pytest
 
 from dataclean import ColRenamer
 from dataclean.cleaners.enum_cleaner import EnumCleaner
-from dataclean.engine.dataframe import DataFrame
+from dataclean.dataframes.dataframe import DataFrame
 
 _words = ColRenamer().words
 

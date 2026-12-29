@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from dataclean_ibis import IbisDataFrame
 
-from dataclean.engine.dataframe import Aggregators, DataReader, DataType, DataWriter
+from dataclean.dataframes.dataframe import Aggregators, DataReader, DataType, DataWriter
 from dataclean.testing import RAW_TEST_DATA, BaseDataFrameTests, FrameFactory
 
 

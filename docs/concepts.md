@@ -165,7 +165,7 @@ All three are raised inside `fit_transform()` at call time, not when the
 Per `AGENTS.md`: *"Never depend directly on the underlying implementation;
 always manipulate data strictly using the `DataFrame` interface."* Every
 cleaner, the `Pipeline`, and the resolvers only ever talk to a
-`DataFrame` (`src/dataclean/engine/dataframe.py`) — an abstract, engine-agnostic
+`DataFrame` (`src/dataclean/dataframes/dataframe.py`) — an abstract, engine-agnostic
 column API that concrete adapters (one per real dataframe library) implement.
 
 Two conventions to know:
@@ -189,7 +189,7 @@ method list.
 
 ## The `Catalog` abstraction
 
-A `Catalog` (`src/dataclean/engine/catalog.py`) is how `clean_paths()`
+A `Catalog` (`src/dataclean/catalogs/catalog.py`) is how `clean_paths()`
 discovers, reads, and writes tables/files without knowing what storage
 platform it's talking to: `expand_paths` (glob and `re:` regex pattern expansion),
 `read_df`/`write_df`, plus an optional `instantiate()` hook that builds the

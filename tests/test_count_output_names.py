@@ -1,6 +1,6 @@
 """Tests for the shared count-only aggregation detector."""
 
-from dataclean.engine.dataframe import Aggregators, count_output_names
+from dataclean.dataframes.dataframe import Aggregators, count_output_names
 
 
 def test_lone_count_aggregator() -> None:

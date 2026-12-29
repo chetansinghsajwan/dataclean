@@ -2,17 +2,18 @@
 
 Provides :func:`clean` (clean a single in-memory dataframe) and
 :func:`clean_paths` (discover, read, clean, and write one or more dataframes
-via a :class:`~dataclean.engine.Catalog`).
+via a :class:`~dataclean.catalogs.Catalog`).
 """
 
 import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from .catalogs import Catalog
 from .cleaners import Cleaner
 from .col_renamer import ColRenamer
 from .config import config
-from .engine import Catalog, DataFrame
+from .dataframes import DataFrame
 from .pipeline import Pipeline
 from .scd import Scd2
 from .types import checked
@@ -314,7 +315,7 @@ def clean_paths(
     """Discover, clean, and write dataframes for a set of catalog paths.
 
     Expands ``paths`` (glob patterns, or regexes written ``re:<regex>``) via ``catalog``, reads each
-    resulting path as a :class:`~dataclean.engine.DataFrame`, cleans it
+    resulting path as a :class:`~dataclean.dataframes.DataFrame`, cleans it
     (using the globally configured cleaners, with auto-detection enabled),
     and writes the cleaned result to the path(s) derived from
     ``write_path``. If ``catalog`` is not given, uses the global config's

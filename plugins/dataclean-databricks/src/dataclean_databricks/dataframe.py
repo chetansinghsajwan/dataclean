@@ -11,7 +11,7 @@ import pyspark.sql.functions as spf
 import pyspark.sql.types as spt
 
 from dataclean import DataFrame, DataReader, DataType, DataWriter, checked
-from dataclean.engine.dataframe import Aggregator, count_output_names
+from dataclean.dataframes.dataframe import Aggregator, count_output_names
 from dataclean_databricks.types import SparkDataFrame
 
 # Rows that ``read_cols`` brings to the driver. Readers are used to sample

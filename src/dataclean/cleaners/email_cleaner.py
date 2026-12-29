@@ -7,7 +7,7 @@ from typing import override
 
 from rapidfuzz.distance import OSA
 
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import has_words, html_hrefs, plain_text, remove_invisible
 

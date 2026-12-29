@@ -5,12 +5,14 @@ dataframe or a set of cataloged paths (:mod:`dataclean.clean`), the
 built-in cleaners (:mod:`dataclean.cleaners`), column renaming
 (:mod:`dataclean.col_renamer`), the global configuration object
 (:mod:`dataclean.config`), the engine-agnostic dataframe/catalog
-abstractions (:mod:`dataclean.engine`), the cleaning pipeline and its
+abstractions (:mod:`dataclean.dataframes`,
+:mod:`dataclean.catalogs`), the cleaning pipeline and its
 exceptions (:mod:`dataclean.pipeline`), the plugin system
 (:mod:`dataclean.plugins`), presets (:mod:`dataclean.preset`), and the
 ``checked`` runtime type-checking decorator (:mod:`dataclean.types`).
 """
 
+from .catalogs import Catalog
 from .clean import CleanPathResult, clean, clean_paths
 from .cleaners import (
     PRIMARY,
@@ -33,8 +35,7 @@ from .cleaners import (
 )
 from .col_renamer import ColRenamer
 from .config import config
-from .engine import (
-    Catalog,
+from .dataframes import (
     DataFrame,
     DataReader,
     DataType,

@@ -9,7 +9,7 @@ cleans only the versions that are new or were closed since the last run.
 
 from dataclasses import dataclass
 
-from dataclean.engine.dataframe import DataFrame
+from dataclean.dataframes.dataframe import DataFrame
 from dataclean.types import checked
 
 

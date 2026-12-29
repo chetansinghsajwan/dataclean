@@ -4,7 +4,7 @@ import pandas as pd
 from dataclean_pandas import PandasDataFrame
 
 from dataclean import Cleaner, EmailCleaner, NameCleaner
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.pipeline.cleaner_resolver import Resolver
 
 

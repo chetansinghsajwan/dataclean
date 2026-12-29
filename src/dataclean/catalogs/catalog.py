@@ -11,9 +11,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import ClassVar, Self
 
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
-
-from .dataframe import DataFrame
 
 
 @checked

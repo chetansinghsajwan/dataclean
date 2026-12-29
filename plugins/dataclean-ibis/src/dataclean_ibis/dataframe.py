@@ -9,7 +9,7 @@ import ibis.expr.datatypes as dt
 import pandas as pd
 
 from dataclean import DataFrame, DataReader, DataType, DataWriter
-from dataclean.engine.dataframe import Aggregator, Aggregators
+from dataclean.dataframes.dataframe import Aggregator, Aggregators
 from dataclean.types import checked
 
 # Ibis type for each dataclean column type; used when a writer creates a column.

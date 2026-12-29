@@ -8,7 +8,7 @@ from typing import override
 
 import phonenumbers
 
-from dataclean.engine import DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.types import checked
 from dataclean.utils import has_words, plain_text
 

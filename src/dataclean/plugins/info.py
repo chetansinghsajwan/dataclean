@@ -2,8 +2,9 @@
 
 from dataclasses import dataclass, field
 
+from dataclean.catalogs import Catalog
 from dataclean.cleaners import Cleaner
-from dataclean.engine import Catalog, DataFrame
+from dataclean.dataframes import DataFrame
 from dataclean.preset import Preset
 from dataclean.types import checked
 
@@ -22,9 +23,9 @@ class PluginInfo:
         name: Human-readable name of the plugin.
         cleaner_types: :class:`~dataclean.cleaners.Cleaner` subclasses this
             plugin provides.
-        dataframe_types: :class:`~dataclean.engine.DataFrame` subclasses
+        dataframe_types: :class:`~dataclean.dataframes.DataFrame` subclasses
             (engine adapters) this plugin provides.
-        catalog_types: :class:`~dataclean.engine.Catalog` subclasses this
+        catalog_types: :class:`~dataclean.catalogs.Catalog` subclasses this
             plugin provides.
         presets: :class:`~dataclean.preset.Preset` instances this plugin
             provides.

@@ -1,6 +1,6 @@
 """Shared pytest contract tests for validating :class:`DataFrame` engine adapters.
 
-Any engine adapter implementing :class:`~dataclean.engine.dataframe.DataFrame`
+Any engine adapter implementing :class:`~dataclean.dataframes.dataframe.DataFrame`
 (e.g. a pandas or PySpark wrapper) can verify it satisfies the expected
 contract by subclassing :class:`BaseDataFrameTests` and providing two
 fixtures: ``wrapper``, which yields an instance pre-loaded with
@@ -13,7 +13,7 @@ from datetime import datetime
 
 import pytest
 
-from dataclean.engine.dataframe import (
+from dataclean.dataframes.dataframe import (
     Aggregators,
     DataFrame,
     DataReader,

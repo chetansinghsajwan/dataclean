@@ -7,7 +7,7 @@ from typing import ClassVar, override
 
 from cleanco import basename
 
-from dataclean.engine import DataFrame, DataType
+from dataclean.dataframes import DataFrame, DataType
 from dataclean.types import checked
 from dataclean.utils import (
     TEXT_NULL_TOKENS,

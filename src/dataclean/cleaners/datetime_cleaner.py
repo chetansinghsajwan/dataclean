@@ -8,7 +8,7 @@ from enum import StrEnum
 from typing import ClassVar, override
 from zoneinfo import ZoneInfo
 
-from dataclean.engine import DataFrame, DataReader, DataType
+from dataclean.dataframes import DataFrame, DataReader, DataType
 from dataclean.types import checked
 from dataclean.utils import has_words, plain_text
 

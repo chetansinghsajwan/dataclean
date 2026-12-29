@@ -12,7 +12,7 @@ from dataclean import UuidCleaner
 def test_uuid_cleaner_metadata():
     """The UUID cleaner should produce a single text column, which is what downstream
     steps expect."""
-    from dataclean.engine.dataframe import DataType
+    from dataclean.dataframes.dataframe import DataType
 
     cleaner = UuidCleaner()
     assert cleaner.name == "UuidCleaner"
