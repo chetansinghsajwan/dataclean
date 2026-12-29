@@ -1,6 +1,6 @@
 #:schema https://www.schemastore.org/taplo.json
 # taplo ignores .gitignore, so ignored folders that hold TOML files go here.
-exclude = [".direnv/**", ".venv/**"]
+exclude = ["**/.direnv/**", "**/.venv/**"]
 
 [formatting]
 indent_string = "    "
