@@ -6,6 +6,7 @@ via a :class:`~dataclean.catalogs.Catalog`).
 """
 
 import logging
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
@@ -17,7 +18,7 @@ from .dataframes import DataFrame
 from .pipeline import Pipeline
 from .scd import Scd2
 from .types import checked
-from .utils import _log_args, map_paths
+from .utils import log_args, map_paths
 
 _logger = logging.getLogger(__name__)
 
@@ -256,42 +257,166 @@ class CleanPathResult:
     pass
 
 
-def _clean_df(
-    df: DataFrame,
-    cleaners: Iterable[str] | None = None,
-    ignore_cols: Iterable[str] | None = None,
-    keep_original: bool = False,
-    original_suffix: str = "_uncleaned",
-    column_cleaners: Mapping[str, Cleaner] | None = None,
-    original_names: Mapping[str, str] | None = None,
-) -> DataFrame:
-    """Clean ``df``, with auto-detection enabled.
+def _expand_sources(router: _CatalogRouter, paths: Iterable[str]) -> dict[str, _Target]:
+    """Expand ``paths`` through their catalogs, keyed by the full source path.
 
-    Args:
-        df: The dataframe to clean.
-        cleaners: Names of cleaners to restrict cleaning to (see
-            :func:`_select_cleaners`). If None, every globally configured
-            cleaner is a candidate.
-        ignore_cols: Columns to exclude from cleaning entirely.
-        keep_original: Whether to keep the raw values of cleaned columns.
-        original_suffix: Suffix of the retained original columns.
-        column_cleaners: Column name to resolved cleaner overrides.
-        original_names: Column name to the name its retained original is
-            based on (see :class:`Pipeline`).
+    Patterns are grouped by catalog and scheme so each catalog expands its
+    patterns in one call, and each source keeps the scheme it was written
+    with.
+    """
+    groups: dict[tuple[int, str], tuple[_Target, list[str]]] = {}
+
+    for pattern in paths:
+        target = router.resolve(pattern)
+        key = (id(target.catalog), target.scheme)
+        groups.setdefault(key, (target, []))[1].append(target.path)
+
+    sources: dict[str, _Target] = {}
+    for target, patterns in groups.values():
+        for expanded in sorted(target.catalog.expand_paths(patterns)):
+            source = _Target(target.catalog, target.scheme, expanded)
+            sources[source.full] = source
+            _logger.debug("Expanded: %s", source.full)
+
+    return sources
+
+
+def _map_write_targets(
+    sources: Mapping[str, _Target], dest: _Target
+) -> dict[str, _Target]:
+    """Map each source onto the ``dest`` template.
+
+    Raises:
+        ValueError: If two sources map to the same write target, since the
+            later write would silently replace the earlier one.
+    """
+    mapped = map_paths([source.path for source in sources.values()], dest.path)
+    targets: dict[str, _Target] = {}
+    writers: dict[str, str] = {}
+
+    for full, source in sources.items():
+        target = _Target(dest.catalog, dest.scheme, mapped[source.path])
+
+        other = writers.setdefault(target.full, full)
+        if other != full:
+            raise ValueError(
+                f"'{other}' and '{full}' both write to '{target.full}';"
+                " use a '*' wildcard in the write path"
+            )
+
+        targets[full] = target
+        _logger.debug("%s -> %s", full, target.full)
+
+    return targets
+
+
+def _rename_cols(
+    df: DataFrame,
+    path: str,
+    renamer: ColRenamer | None,
+    rename_col_map: Mapping[str, str] | None,
+) -> dict[str, str]:
+    """Rename the columns of ``df`` in place.
+
+    ``renamer`` gives the automatic names and ``rename_col_map`` overrides
+    them.
+
+    Returns:
+        Each renamed column's new name mapped to its old name.
+
+    Raises:
+        ValueError: If renaming gives two columns the same name.
+    """
+    rename_map: dict[str, str] = {}
+    if renamer is not None:
+        rename_map.update(renamer.rename_cols(df.col_names()))
+
+    if rename_col_map:
+        rename_map.update(rename_col_map)
+
+    if not rename_map:
+        return {}
+
+    final_names = Counter(rename_map.get(c, c) for c in df.col_names())
+    clashes = sorted(name for name, n in final_names.items() if n > 1)
+    if clashes:
+        raise ValueError(
+            f"Renaming columns of '{path}' gives duplicate names: {clashes}"
+        )
+
+    _logger.debug("Renaming columns for '%s': %s", path, rename_map)
+    df.rename_cols(rename_map)
+
+    return {new: old for old, new in rename_map.items()}
+
+
+@dataclass(frozen=True)
+class _DfCleaner:
+    """Cleaning settings shared by every dataframe of one :func:`clean_paths` call.
+
+    Cleaner names are resolved before it is built, so a typo fails before
+    any data is read.
     """
 
-    pipeline = Pipeline(
-        cleaners=_select_cleaners(cleaners),
-        column_cleaners=dict(column_cleaners or {}),
-        ignore_cols=ignore_cols,
-        auto_detect=True,
-        keep_original=keep_original,
-        original_suffix=original_suffix,
-        original_names=original_names,
-    )
-    return pipeline.fit_transform(df)
+    cleaners: list[Cleaner]
+    column_cleaners: dict[str, Cleaner]
+    ignore_cols: tuple[str, ...]
+    keep_original: bool
+    original_suffix: str
+    clean_original_cols: bool
+    scd: Scd2 | None
+
+    def clean(
+        self,
+        df: DataFrame,
+        path: str,
+        target: _Target | None,
+        original_names: Mapping[str, str],
+    ) -> DataFrame | None:
+        """Clean ``df`` read from ``path``.
+
+        With SCD and earlier output at ``target``, only new or closed
+        versions are cleaned, and they are merged into that output.
+
+        Returns:
+            The cleaned dataframe, or None when SCD finds nothing new and the
+            earlier output should be left as is.
+        """
+        skip_cols = list(self.ignore_cols)
+        earlier: DataFrame | None = None
+
+        if self.scd is not None:
+            self.scd.check(df, f"'{path}'")
+            skip_cols.extend(self.scd.protected_cols)
+
+            if target is not None and target.catalog.exists(target.path):
+                earlier = target.catalog.read_df(target.path)
+                self.scd.check(earlier, f"output '{target.full}'")
+
+                df = self.scd.pending(df, earlier)
+                _logger.info("%d new or closed versions to clean", df.count())
+
+                if df.count() == 0:
+                    _logger.info("Nothing new in '%s', leaving its output as is", path)
+                    return None
+
+        pipeline = Pipeline(
+            cleaners=self.cleaners,
+            column_cleaners=self.column_cleaners,
+            ignore_cols=skip_cols,
+            auto_detect=True,
+            keep_original=self.keep_original,
+            original_suffix=self.original_suffix,
+            original_names=None if self.clean_original_cols else original_names,
+        )
+        cleaned = pipeline.fit_transform(df)
+
+        if earlier is not None and self.scd is not None:
+            cleaned = self.scd.merge(earlier, cleaned)
+        return cleaned
 
 
+@log_args(_logger)
 @checked
 def clean_paths(
     paths: Iterable[str],
@@ -389,31 +514,21 @@ def clean_paths(
             column's name is already taken by another column.
     """
 
-    _log_args(
-        _logger,
-        logging.DEBUG,
-        paths=paths,
-        write_path=write_path,
-        catalog=catalog,
-        rename_cols=rename_cols,
-        rename_col_map=rename_col_map,
-        col_renamer=col_renamer,
-        clean_cols=clean_cols,
-        ignore_cols=ignore_cols,
-        inplace=inplace,
-        use_global_config=use_global_config,
-        cleaners=cleaners,
-        dry_run=dry_run,
-        keep_original=keep_original,
-        original_suffix=original_suffix,
-        column_cleaners=column_cleaners,
-        scd=scd,
-        clean_original_cols=clean_original_cols,
-    )
-
     if config.auto_load_plugins and config.plugin_loader is not None:
         _logger.info("Loading plugins...")
         config.plugin_loader.load_plugins()
+
+    df_cleaner = _DfCleaner(
+        cleaners=_select_cleaners(cleaners),
+        column_cleaners=_resolve_column_cleaners(column_cleaners),
+        ignore_cols=tuple(ignore_cols or ()),
+        keep_original=keep_original,
+        original_suffix=original_suffix,
+        clean_original_cols=clean_original_cols,
+        scd=scd,
+    )
+
+    renamer = (col_renamer or config.col_renamer) if rename_cols else None
 
     if isinstance(catalog, str):
         catalog = _resolve_catalog_by_name(catalog)
@@ -423,148 +538,46 @@ def clean_paths(
     router = _CatalogRouter(fixed=catalog)
 
     _logger.info("Expanding paths...")
-    patterns_by_catalog: dict[int, tuple[_Target, list[str]]] = {}
-    for pattern in paths:
-        target = router.resolve(pattern)
-        _, patterns = patterns_by_catalog.setdefault(id(target.catalog), (target, []))
-        patterns.append(target.path)
+    sources = _expand_sources(router, paths)
 
-    sources: dict[str, _Target] = {}
-    for target, patterns in patterns_by_catalog.values():
-        for expanded in sorted(target.catalog.expand_paths(patterns)):
-            source = _Target(target.catalog, target.scheme, expanded)
-            sources[source.full] = source
-    expanded_paths_len = len(sources)
-    expanded_paths_width = len(str(expanded_paths_len))
-
-    _logger.debug("Expanded paths: %d", expanded_paths_len)
-    if _logger.isEnabledFor(logging.DEBUG):
-        for count, full in enumerate(sources, start=1):
-            _logger.debug(
-                "[%0*d/%d]\t%s",
-                expanded_paths_width,
-                count,
-                expanded_paths_len,
-                full,
-            )
+    total = len(sources)
+    width = len(str(total))
+    _logger.debug("Expanded paths: %d", total)
 
     write_targets: dict[str, _Target] = {}
     if write_path is not None:
         _logger.info("Mapping expanded paths to write paths...")
-        dest = router.resolve(write_path)
-        for full, source in sources.items():
-            mapped = map_paths([source.path], dest.path)[source.path]
-            write_targets[full] = _Target(dest.catalog, dest.scheme, mapped)
-        write_paths_len = len(write_targets)
-        write_paths_width = len(str(write_paths_len))
+        write_targets = _map_write_targets(sources, router.resolve(write_path))
 
-        _logger.debug("Write paths: %d", write_paths_len)
-        if _logger.isEnabledFor(logging.DEBUG):
-            for count, (src_full, write_target) in enumerate(
-                write_targets.items(), start=1
-            ):
-                _logger.debug(
-                    "[%0*d/%d]\t%s -> %s",
-                    write_paths_width,
-                    count,
-                    write_paths_len,
-                    src_full,
-                    write_target.full,
-                )
-
-    renamer = col_renamer or config.col_renamer
-    resolved_column_cleaners = _resolve_column_cleaners(column_cleaners)
-
-    dfs: dict[str, DataFrame] = {}
-    raw_names: dict[str, dict[str, str]] = {}
     for count, (path, source) in enumerate(sources.items(), start=1):
-        _logger.info(
-            "[%0*d/%d] Reading path as dataframe: %s",
-            expanded_paths_width,
-            count,
-            expanded_paths_len,
-            path,
-        )
+        progress = f"[{count:0{width}d}/{total}]"
+        target = write_targets.get(path)
 
-        if not dry_run:
-            df = source.catalog.read_df(source.path)
-
-            rename_map: dict[str, str] = {}
-            if rename_cols:
-                rename_map.update(renamer.rename_cols(df.col_names()))
-            if rename_col_map:
-                rename_map.update(rename_col_map)
-            if rename_map:
-                final_names = [rename_map.get(c, c) for c in df.col_names()]
-                clashes = sorted({n for n in final_names if final_names.count(n) > 1})
-                if clashes:
-                    raise ValueError(
-                        f"Renaming columns of '{path}' gives duplicate names: {clashes}"
-                    )
-                _logger.debug("Renaming columns for '%s': %s", path, rename_map)
-                df.rename_cols(rename_map)
-                raw_names[path] = {new: old for old, new in rename_map.items()}
-
-            _logger.debug("Dataframe '%s': %s", path, df.cols())
-            dfs[path] = df
-
-    cleaned_dfs: dict[str, DataFrame] = {}
-    for count, (path, df) in enumerate(dfs.items(), start=1):
-        if clean_cols:
+        if dry_run:
             _logger.info(
-                "[%0*d/%d] Cleaning dataframe '%s'...",
-                expanded_paths_width,
-                count,
-                expanded_paths_len,
+                "%s Would clean '%s'%s",
+                progress,
                 path,
+                f" -> '{target.full}'" if target else "",
             )
-            skip_cols = list(ignore_cols or ())
-            earlier: DataFrame | None = None
-            if scd is not None:
-                scd.check(df, f"'{path}'")
-                skip_cols.extend(scd.protected_cols)
-                if write_path is not None:
-                    target = write_targets[path]
-                    if not dry_run and target.catalog.exists(target.path):
-                        earlier = target.catalog.read_df(target.path)
-                        scd.check(earlier, f"output '{target.full}'")
-                        df = scd.pending(df, earlier)
-                        _logger.info("%d new or closed versions to clean", df.count())
-
-            if earlier is not None and df.count() == 0:
-                cleaned_dfs[path] = earlier
-                _logger.info("Nothing new in '%s', leaving its output as is", path)
-                continue
-
-            cleaned = _clean_df(
-                df,
-                cleaners=cleaners,
-                ignore_cols=skip_cols,
-                keep_original=keep_original,
-                original_suffix=original_suffix,
-                column_cleaners=resolved_column_cleaners,
-                original_names=None if clean_original_cols else raw_names.get(path),
-            )
-            if earlier is not None and scd is not None:
-                cleaned = scd.merge(earlier, cleaned)
-            cleaned_dfs[path] = cleaned
-        else:
-            cleaned_dfs[path] = df
-
-        if write_path is None:
             continue
 
-        write_target = write_targets[path]
+        _logger.info("%s Reading path as dataframe: %s", progress, path)
+        df = source.catalog.read_df(source.path)
 
-        _logger.info(
-            "[%0*d/%d] Writing dataframe to '%s'...",
-            expanded_paths_width,
-            count,
-            expanded_paths_len,
-            write_target.full,
-        )
+        original_names = _rename_cols(df, path, renamer, rename_col_map)
+        _logger.debug("Dataframe '%s': %s", path, df.cols())
 
-        if not dry_run:
-            write_target.catalog.write_df(cleaned_dfs[path], write_target.path)
+        if clean_cols:
+            _logger.info("%s Cleaning dataframe '%s'...", progress, path)
+            cleaned = df_cleaner.clean(df, path, target, original_names)
+            if cleaned is None:
+                continue
+
+            df = cleaned
+
+        if target is not None:
+            _logger.info("%s Writing dataframe to '%s'...", progress, target.full)
+            target.catalog.write_df(df, target.path)
 
     return CleanPathResult()

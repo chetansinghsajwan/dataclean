@@ -295,16 +295,16 @@ def test_clean_paths_routes_by_scheme_and_strips_prefix(
     monkeypatch.setattr(SchemeCatalog, "instantiate", classmethod(tracking))
 
     clean_paths(
-        paths=["mem:a", "b"],
-        write_path="mem:out",
+        paths=["mem:in/a", "in/b"],
+        write_path="mem:out/*",
         rename_cols=False,
         clean_cols=False,
     )
 
     by_type = {type(c): c for c in seen}
-    assert by_type[SchemeCatalog].read == ["a"]
-    assert by_type[DefaultCatalog].read == ["b"]
-    assert set(by_type[SchemeCatalog].written) == {"out"}
+    assert by_type[SchemeCatalog].read == ["in/a"]
+    assert by_type[DefaultCatalog].read == ["in/b"]
+    assert set(by_type[SchemeCatalog].written) == {"out/a", "out/b"}
 
 
 def test_clean_paths_unknown_scheme_raises_with_windows_hint(
@@ -520,20 +520,20 @@ def test_clean_paths_column_cleaners_skip_a_column_a_dataset_lacks(
     monkeypatch.setattr(config, "auto_load_plugins", False)
     catalog = InMemoryCatalog(
         {
-            "a.csv": pd.DataFrame({"contact": ["Bob@Example.COM"]}),
-            "b.csv": pd.DataFrame({"other": ["x"]}),
+            "in/a.csv": pd.DataFrame({"contact": ["Bob@Example.COM"]}),
+            "in/b.csv": pd.DataFrame({"other": ["x"]}),
         }
     )
 
     clean_paths(
-        paths=["a.csv", "b.csv"],
-        write_path="out.csv",
+        paths=["in/a.csv", "in/b.csv"],
+        write_path="out/*",
         catalog=catalog,
         rename_cols=False,
         column_cleaners={"contact": "EmailCleaner"},
     )
 
-    assert "out.csv" in catalog.written
+    assert "out/b.csv" in catalog.written
 
 
 def test_clean_paths_column_cleaners_unknown_name_raises(
@@ -601,4 +601,65 @@ def test_clean_original_cols_names_originals_after_cleaned_columns(tmp_path) -> 
     assert _keep_original_columns(tmp_path, clean_original_cols=True) == [
         "client_country",
         "client_country_uncleaned",
+    ]
+
+
+def test_clean_paths_unknown_cleaner_name_raises_before_reading(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A typo in a cleaner name should stop the run before any data is touched. The dry-run catalog fails on any read, so the error must come first."""
+    monkeypatch.setattr(config, "auto_load_plugins", False)
+
+    with pytest.raises(ValueError, match="Unknown cleaner"):
+        clean_paths(
+            paths=["dev.integration.*"],
+            catalog=DryRunCatalog(),
+            cleaners=["NotARealCleaner"],
+        )
+
+
+def test_clean_paths_two_sources_one_write_target_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A write path without a wildcard sends every source to the same place, so later writes would replace earlier ones. That must fail before anything is read."""
+    monkeypatch.setattr(config, "auto_load_plugins", False)
+    catalog = InMemoryCatalog({})
+
+    with pytest.raises(ValueError, match="both write to 'out.csv'"):
+        clean_paths(paths=["a.csv", "b.csv"], write_path="out.csv", catalog=catalog)
+
+    assert catalog.written == {}
+
+
+class OrderCatalog(InMemoryCatalog):
+    """Records reads and writes in the order they happen."""
+
+    def __init__(self, dfs: dict[str, pd.DataFrame]) -> None:
+        super().__init__(dfs)
+        self.events: list[str] = []
+
+    def read_df(self, path: str) -> DataFrame:
+        self.events.append(f"read {path}")
+        return super().read_df(path)
+
+    def write_df(self, df: DataFrame, path: str) -> None:
+        self.events.append(f"write {path}")
+        super().write_df(df, path)
+
+
+def test_clean_paths_handles_one_dataframe_at_a_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each dataset should be read, cleaned and written before the next is read, so only one is held in memory at a time."""
+    monkeypatch.setattr(config, "auto_load_plugins", False)
+    frame = pd.DataFrame({"country": ["IN"]})
+    catalog = OrderCatalog({"in/a.csv": frame, "in/b.csv": frame})
+
+    clean_paths(paths=["in/a.csv", "in/b.csv"], write_path="out/*", catalog=catalog)
+
+    assert catalog.events == [
+        "read in/a.csv",
+        "write out/a.csv",
+        "read in/b.csv",
+        "write out/b.csv",
     ]
