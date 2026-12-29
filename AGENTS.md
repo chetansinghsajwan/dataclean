@@ -2,8 +2,11 @@
 
 ## 1. Project Context & Environment
 
-- **Environment:** Run all commands inside the configured `devbox shell` (via
-  Devbox). Do not run commands on the local host outside Devbox.
+- **Environment:** Run all commands inside the Nix dev shell from `flake.nix`
+  (`nix develop`, or direnv via `.envrc`). Do not run commands on the local host
+  outside it. Machine-local variables and secrets go in the git-ignored
+  `.envrc.local` (see `.envrc.sample`).
+- **Git hooks:** hk, configured in `.config/hk.pkl`. Hooks call Taskfile tasks.
 - **Python Package Manager:** `uv`
 - **Python Version:** 3.12 managed via `uv`.
 - **Primary Tooling:** Ruff (Linting & Formatting), ty (Type Checking), Pytest
@@ -29,12 +32,12 @@
 
 ## 3. Tooling & Execution Commands
 
-Always use the `Taskfile.yml` tasks through Devbox for routine project commands
+Always use the `Taskfile.yml` tasks inside the Nix dev shell for routine project commands
 such as setup, formatting, checks, fixes, and tests. Do not call the underlying
 tools directly when an equivalent Taskfile task exists.
 
 - **Environment Setup:** `task setup` (Installs all dependencies and sets up
-  the virtual environment via Devbox + uv).
+  the virtual environment with uv, and installs the hk git hooks).
 - **Format all supported files:** `task fmt`
 - **Check all supported files:** `task check`
 - **Check Python dependencies:** `task check:deps` (deptry: every package's
@@ -58,16 +61,16 @@ Use the language-specific Taskfile commands below. For commands that accept
 paths, pass them after `--` with whitespace separation, for example
 `task fmt:py -- filepath.py filepath2.py`—never comma-separate paths.
 
-| Files | Format | Check | Safe fix | Standard input |
-| --- | --- | --- | --- | --- |
-| YAML | `task fmt:yaml` | `task check:yaml` | `task fix:yaml` | `task fmt:yaml:stdio` |
-| TOML | `task fmt:toml` | `task check:toml` | `task fix:toml` | `task fmt:toml:stdio` |
-| Markdown | `task fmt:md` | `task check:md` | `task fix:md` | `task fmt:md:stdio` |
-| Shell/Bash | `task fmt:sh` | `task check:sh` | `task fix:sh` | `task fmt:sh:stdio` |
-| JSON/JSONC | `task fmt:json` | `task check:json` | `task fix:json` | `task fmt:json:stdio` |
-| Python (`.py`, `.pyi`, `.ipynb`) | `task fmt:py` | `task check:py` | `task fix:py` | `task fmt:py:stdio` |
-| Nix | `task fmt:nix` | `task check:nix` | `task fix:nix` | `task fmt:nix:stdio` |
-| GitHub Actions | — | `task check:gha` | — | — |
+| Files                            | Format          | Check             | Safe fix        | Standard input        |
+| -------------------------------- | --------------- | ----------------- | --------------- | --------------------- |
+| YAML                             | `task fmt:yaml` | `task check:yaml` | `task fix:yaml` | `task fmt:yaml:stdio` |
+| TOML                             | `task fmt:toml` | `task check:toml` | `task fix:toml` | `task fmt:toml:stdio` |
+| Markdown                         | `task fmt:md`   | `task check:md`   | `task fix:md`   | `task fmt:md:stdio`   |
+| Shell/Bash                       | `task fmt:sh`   | `task check:sh`   | `task fix:sh`   | `task fmt:sh:stdio`   |
+| JSON/JSONC                       | `task fmt:json` | `task check:json` | `task fix:json` | `task fmt:json:stdio` |
+| Python (`.py`, `.pyi`, `.ipynb`) | `task fmt:py`   | `task check:py`   | `task fix:py`   | `task fmt:py:stdio`   |
+| Nix                              | `task fmt:nix`  | `task check:nix`  | `task fix:nix`  | `task fmt:nix:stdio`  |
+| GitHub Actions                   | —               | `task check:gha`  | —               | —                     |
 
 - All format, check, and fix tasks other than TOML accept specific paths after
   `--`; their default target is the repository root. `task fmt:toml`,
@@ -109,8 +112,8 @@ side effect.
 
 ### Local Guardrails
 
-- **File System:** Do not modify the `devbox.json` / `devbox.lock`
-  configurations unless explicitly instructed.
+- **File System:** Do not modify `flake.nix` / `flake.lock` unless explicitly
+  instructed.
 - **Lockfiles:** Never manually edit `uv.lock`. Always let `uv` handle lockfile
   updates through standard CLI commands.
 

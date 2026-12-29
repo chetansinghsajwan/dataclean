@@ -8,3 +8,7 @@ reflow = true  # required for --fix / fmt to actually wrap lines
 
 [MD041]
 fix = true
+
+# Nested lists use 4 spaces, like every other file type except YAML.
+[MD007]
+indent = 4

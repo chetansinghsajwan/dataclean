@@ -1,5 +1,0 @@
-#:schema https://www.schemastore.org/taplo.json
-exclude = ["external/**", ".devbox/**"]
-
-[formatting]
-indent_string = "    "

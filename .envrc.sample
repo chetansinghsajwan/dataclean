@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 
-# Automatically sets up your devbox environment whenever you cd into this
-# directory via our direnv integration:
-eval "$(devbox generate direnv --print-envrc)"
+# Copy to .envrc.local (git-ignored) and fill in real values.
+
+# Databricks workspace for the pyspark engine
+export DATABRICKS_HOST='adb-0000000000000000.0.azuredatabricks.net'
+export DATABRICKS_TOKEN='your-token-here'
+export DATABRICKS_CLUSTER_ID='0000-000000-xxxxxxxx'
 
 # act-git-runner, needed for running github workflows using act
-export GITHUB_TOKEN=your-token-here
+export GITHUB_TOKEN='your-token-here'

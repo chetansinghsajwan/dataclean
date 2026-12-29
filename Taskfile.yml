@@ -14,7 +14,7 @@ tasks:
               if: "[ \"$CI\" != \"true\" ]"
             - cmd: git config --local include.path ../.gitconfig
               if: "[ \"$CI\" != \"true\" ]"
-            - cmd: rm -rf .git/hooks && lefthook install
+            - cmd: rm -rf .git/hooks && hk install
               if: "[ \"$CI\" != \"true\" ]"
             - cmd: uv sync --all-extras
               if: "[ \"$CI\" != \"true\" ]"
@@ -62,7 +62,7 @@ tasks:
         desc: Clean the env
         cmds:
             - rm -rf .venv
-            - rm -rf .devbox
+            - rm -rf .direnv
 
     clean:src:
         desc: Clean the source build
@@ -146,22 +146,22 @@ tasks:
     fmt:yaml:
         desc: Format YAML files using yamlfmt (pass paths as args; defaults to all files)
         cmds:
-            - yamlfmt {{.CLI_ARGS | default "."}}
+            - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
 
     fmt:yaml:stdio:
         desc: Format YAML files using yamlfmt from stdio
         cmds:
-            - yamlfmt -
+            - yamlfmt -conf .config/yamlfmt.yml -
 
     check:yaml:
         desc: Lint YAML files using yamlfmt (pass paths as args; defaults to all files)
         cmds:
-            - yamlfmt -lint {{.CLI_ARGS | default "."}}
+            - yamlfmt -conf .config/yamlfmt.yml -lint {{.CLI_ARGS | default "."}}
 
     fix:yaml:
         desc: Lint and auto-fix YAML files using yamlfmt (pass paths as args; defaults to all files)
         cmds:
-            - yamlfmt {{.CLI_ARGS | default "."}}
+            - yamlfmt -conf .config/yamlfmt.yml {{.CLI_ARGS | default "."}}
 
     # =========================================================================
     # TOML (taplo)
@@ -195,24 +195,25 @@ tasks:
         desc: Format Markdown files using rumdl (pass paths as args; defaults to all files)
         cmds:
             # Format python blocks in md code
-            - ruff format {{.CLI_ARGS | default "**/*.md"}} --preview --exclude *.py,*.pyi,*ipynb
+            - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "**/*.md"}} --preview --exclude
+              *.py,*.pyi,*ipynb
 
-            - rumdl fmt {{.CLI_ARGS | default "."}}
+            - rumdl fmt --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
 
     fmt:md:stdio:
         desc: Format Markdown files using rumdl from stdio
         cmds:
-            - rumdl fmt --stdin
+            - rumdl fmt --config .config/rumdl.toml --stdin
 
     check:md:
         desc: Lint Markdown files using rumdl (pass paths as args; defaults to all files)
         cmds:
-            - rumdl check {{.CLI_ARGS | default "."}}
+            - rumdl check --config .config/rumdl.toml {{.CLI_ARGS | default "."}}
 
     fix:md:
         desc: Lint and auto-fix Markdown files using rumdl (pass paths as args; defaults to all files)
         cmds:
-            - rumdl check --fix {{.CLI_ARGS | default "."}}
+            - rumdl check --config .config/rumdl.toml --fix {{.CLI_ARGS | default "."}}
 
     # =========================================================================
     # Shell / Bash (shuck)
@@ -220,22 +221,22 @@ tasks:
     fmt:sh:
         desc: Format Shell scripts using shuck (pass paths as args; defaults to all files)
         cmds:
-            - shuck format {{.CLI_ARGS | default "."}}
+            - shuck format --config .config/shuck.toml {{.CLI_ARGS | default "."}}
 
     fmt:sh:stdio:
         desc: Format Shell scripts using shuck from stdio
         cmds:
-            - shuck format -
+            - shuck format --config .config/shuck.toml -
 
     check:sh:
         desc: Lint Shell scripts using shuck (pass paths as args; defaults to all files)
         cmds:
-            - shuck check {{.CLI_ARGS | default "."}}
+            - shuck check --config .config/shuck.toml {{.CLI_ARGS | default "."}}
 
     fix:sh:
         desc: Lint and auto-fix Shell scripts using shuck (pass paths as args; defaults to all files)
         cmds:
-            - shuck check --fix {{.CLI_ARGS | default "."}}
+            - shuck check --config .config/shuck.toml --fix {{.CLI_ARGS | default "."}}
 
     # =========================================================================
     # JSON / JSONC (biome)
@@ -243,7 +244,7 @@ tasks:
     fmt:json:
         desc: Format JSON and JSONC files using biome (pass paths as args; defaults to all files)
         cmds:
-            - biome format --write {{.CLI_ARGS | default "."}}
+            - biome format --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
 
     fmt:json:stdio:
         desc: Format JSON and JSONC files using biome from stdio
@@ -253,13 +254,13 @@ tasks:
     check:json:
         desc: Lint JSON and JSONC files using biome (pass paths as args; defaults to all files)
         cmds:
-            - biome lint {{.CLI_ARGS | default "."}}
+            - biome lint --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
 
     fix:json:
         desc: Lint and auto-fix JSON and JSONC files using biome (pass paths as args; defaults to all
             files)
         cmds:
-            - biome check --write {{.CLI_ARGS | default "."}}
+            - biome check --write --no-errors-on-unmatched {{.CLI_ARGS | default "."}}
 
     # =========================================================================
     # Python (ruff)
@@ -267,24 +268,24 @@ tasks:
     fmt:py:
         desc: Format .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
         cmds:
-            - ruff format {{.CLI_ARGS | default "."}}
+            - ruff format --config .config/ruff.toml {{.CLI_ARGS | default "."}}
 
     fmt:py:stdio:
         desc: Format .py, .pyi and .ipynb files using ruff from stdio
         cmds:
-            - ruff format -
+            - ruff format --config .config/ruff.toml -
 
     check:py:
         desc: Lint .py, .pyi and .ipynb files using ruff (pass paths as args; defaults to all files)
         cmds:
-            - ruff check {{.CLI_ARGS | default "."}}
+            - ruff check --config .config/ruff.toml {{.CLI_ARGS | default "."}}
             - ty check {{.CLI_ARGS | default "."}}
 
     fix:py:
         desc: Lint and auto-fix .py, .pyi and .ipynb files using ruff — safe fixes only (pass paths as
             args; defaults to all files)
         cmds:
-            - ruff check --fix {{.CLI_ARGS | default "."}}
+            - ruff check --config .config/ruff.toml --fix {{.CLI_ARGS | default "."}}
             - ty check --fix {{.CLI_ARGS | default "."}}
 
     fix:py:unsafe:
@@ -292,7 +293,7 @@ tasks:
             as args; defaults to all files)
         prompt: This applies unsafe fixes that may change behavior — continue?
         cmds:
-            - ruff check --fix --unsafe-fixes {{.CLI_ARGS | default "."}}
+            - ruff check --config .config/ruff.toml --fix --unsafe-fixes {{.CLI_ARGS | default "."}}
 
     # =========================================================================
     # Nix (nixfmt, statix, deadnix)
@@ -358,7 +359,7 @@ tasks:
               # Fail with exit code 1 in CI mode
               [ "$TF_BUILD" = "True" ] && EXIT_CODE=1
 
-              trivy fs --scanners vuln,secret,misconfig,license --severity HIGH,CRITICAL --exit-code $EXIT_CODE .
+              trivy fs --config .config/trivy.yaml --scanners vuln,secret,misconfig,license --severity HIGH,CRITICAL --exit-code $EXIT_CODE .
 
     # =========================================================================
     # Tests

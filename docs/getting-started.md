@@ -8,7 +8,7 @@
 `Config.__post_init__` (`core/src/dataclean/config.py`) pre-registers cleaners
 only; `dataframe_apis` and `catalog_types` both start empty.
 
-**Working inside this repo** (the devbox + `uv` monorepo): the core (`core/`),
+**Working inside this repo** (the Nix + `uv` monorepo): the core (`core/`),
 the CLI (`cli/`) and the engine plugins under `plugins/` (`dataclean-polars`,
 `dataclean-pandas`, ...) are `uv` workspace members, declared in the root
 `pyproject.toml`'s `[tool.uv.workspace]`. Running the standard setup task

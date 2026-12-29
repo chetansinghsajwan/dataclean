@@ -3,7 +3,6 @@
 [![Tests](https://github.com/chetansinghsajwan/dataclean/actions/workflows/tests.yml/badge.svg)](https://github.com/chetansinghsajwan/dataclean/actions/workflows/tests.yml)
 [![Release](https://github.com/chetansinghsajwan/dataclean/actions/workflows/release.yml/badge.svg)](https://github.com/chetansinghsajwan/dataclean/actions/workflows/release.yml)
 [![pages-build-deployment](https://github.com/chetansinghsajwan/dataclean/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/chetansinghsajwan/dataclean/actions/workflows/pages/pages-build-deployment)
-[![Built with Devbox](https://www.jetify.com/img/devbox/shield_moon.svg)](https://www.jetify.com/devbox/docs/contributor-quickstart/)
 
 Automatic cleaning of messy tabular data. `dataclean` looks at each column's
 name and values, picks a cleaner for it (email, phone, country, date, name,
@@ -71,15 +70,15 @@ snake case first; `clean()` does not.
 Output of the quickstart above. `keep_original=True` keeps the raw values of
 every cleaned column as `<column>_uncleaned`.
 
-| Column | Before | After |
-| --- | --- | --- |
-| `full_name` | `john   SMITH` | `john SMITH` |
-| `email` | ` John.Smith@Example.COM ` | `john.smith@example.com` |
-| `phone` | `98765 43210` | `+919876543210` |
-| `phone` | `+44 121 234 5678` | `+441212345678` |
-| `country` | `india` | `India` |
-| `country` | `U.K.` | `United Kingdom` |
-| `active` | `Yes` / `no` | `True` / `False` |
+| Column      | Before                   | After                    |
+| ----------- | ------------------------ | ------------------------ |
+| `full_name` | `john   SMITH`           | `john SMITH`             |
+| `email`     | `John.Smith@Example.COM` | `john.smith@example.com` |
+| `phone`     | `98765 43210`            | `+919876543210`          |
+| `phone`     | `+44 121 234 5678`       | `+441212345678`          |
+| `country`   | `india`                  | `India`                  |
+| `country`   | `U.K.`                   | `United Kingdom`         |
+| `active`    | `Yes` / `no`             | `True` / `False`         |
 
 ## Choosing cleaners
 
@@ -143,7 +142,7 @@ the Databricks dataframe. SQL macros are future work. See
 
 ## Develop
 
-The repo uses Devbox, `uv` and Taskfile:
+The repo uses a Nix flake dev shell (loaded by direnv), `uv`, Taskfile and hk:
 
 ```sh
 task setup   # install everything

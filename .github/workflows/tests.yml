@@ -27,16 +27,17 @@ jobs:
               with:
                 persist-credentials: false
 
-            - name: Install and Cache Devbox
-              uses: jetify-com/devbox-install-action@a0d2d53632934ae004f878c840055956d9f741b0 # v0.14.0
-              with:
-                enable-cache: true
+            - name: Install Nix
+              uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+            - name: Set up project
+              run: nix develop --command task setup
 
             - name: Run quality checks
-              run: devbox run task check
+              run: nix develop --command task check
 
             - name: Run tests
-              run: devbox run task test
+              run: nix develop --command task test
 
             - name: Scan for vulnerabilities
-              run: devbox run task scan
+              run: nix develop --command task scan

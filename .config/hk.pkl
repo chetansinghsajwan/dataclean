@@ -1,0 +1,46 @@
+amends "hk:/Config.pkl"
+
+// Git hooks. Each step calls a Taskfile task, so the Taskfile stays the one
+// source of truth for how each language is formatted and checked.
+
+local fmtSteps = new Mapping<String, Step> {
+    ["fmt-py"] {
+        glob = List("**/*.py", "**/*.pyi")
+        fix = "task fmt:py -- {{ files }}"
+    }
+    ["fmt-json"] {
+        glob = List("**/*.json", "**/*.jsonc")
+        fix = "task fmt:json -- {{ files }}"
+    }
+    ["fmt-toml"] {
+        glob = "**/*.toml"
+        fix = "task fmt:toml"
+    }
+    ["fmt-md"] {
+        glob = "**/*.md"
+        fix = "task fmt:md -- {{ files }}"
+    }
+    ["fmt-sh"] {
+        glob = "**/*.sh"
+        fix = "task fmt:sh -- {{ files }}"
+    }
+    ["fmt-nix"] {
+        glob = "**/*.nix"
+        fix = "task fmt:nix -- {{ files }}"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        fix = true
+        stash = "git"
+        steps = fmtSteps
+    }
+    ["pre-push"] {
+        steps {
+            ["check"] {
+                check = "task check"
+            }
+        }
+    }
+}

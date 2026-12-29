@@ -151,7 +151,7 @@ activemq-data/
 
 # Environments
 .env
-.envrc
+.envrc.local
 .venv
 env/
 venv/
@@ -224,7 +224,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-.devbox/
+.direnv/
 
 .claude/worktrees/
 

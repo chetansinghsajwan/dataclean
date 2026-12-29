@@ -31,22 +31,23 @@ jobs:
                 fi
                 echo "Tag verified on main branch."
 
-            - name: Install and Cache Devbox
-              uses: jetify-com/devbox-install-action@a0d2d53632934ae004f878c840055956d9f741b0 # v0.14.0
-              with:
-                enable-cache: true
+            - name: Install Nix
+              uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+            - name: Set up project
+              run: nix develop --command task setup
 
             - name: Build Distribution
-              run: devbox run task build
+              run: nix develop --command task build
 
             - name: Verify Code Formatting
-              run: devbox run task lint
+              run: nix develop --command task lint
 
             - name: Execute Automated Regression Tests
-              run: devbox run task test
+              run: nix develop --command task test
 
             - name: Scan for vulnerabilities
-              run: devbox run task scan
+              run: nix develop --command task scan
 
             - name: Create GitHub Release
               env:
@@ -54,4 +55,4 @@ jobs:
               run: gh release create "${GITHUB_REF_NAME}" build/src/* --generate-notes --title "${GITHUB_REF_NAME}"
 
             - name: Create doc release
-              run: devbox run task deploy:docs VERSION=${GITHUB_REF_NAME}
+              run: nix develop --command task deploy:docs VERSION=${GITHUB_REF_NAME}

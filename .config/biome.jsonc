@@ -5,7 +5,12 @@
         "indentWidth": 4
     },
     "files": {
-        "includes": ["**", "!external", "!.devcontainer/devcontainer-lock.json"]
+        // Biome reads its own config from .config/ as a second root config and
+        // fails, so the scan skips it.
+        "includes": [
+            "**",
+            "!!.config/biome.jsonc"
+        ]
     },
     "vcs": {
         "enabled": true,
@@ -14,7 +19,7 @@
     },
     "overrides": [
         {
-            "includes": ["devbox.json", "biome.jsonc", ".vscode/**"],
+            "includes": [".vscode/**"],
             "json": {
                 "parser": {
                     "allowComments": true,

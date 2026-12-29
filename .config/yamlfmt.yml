@@ -1,7 +1,5 @@
 # yaml-language-server: $schema=https://www.schemastore.org/yamlfmt.json
 line_ending: lf
-exclude:
-    - external/
 gitignore_excludes: true
 formatter:
     type: basic
